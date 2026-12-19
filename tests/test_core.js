@@ -153,6 +153,7 @@ ok("aria present", (html.match(/aria-/g) || []).length >= 10);
 ok("key cap 5 in code", html.includes("state.keys.length>=5"));
 ok("local providers present", html.includes("11434") && html.includes("1234"));
 ok("free-first order ollama before groq", html.indexOf("id:\"ollama\"") < html.indexOf("id:\"groq\""));
+ok("ad-free: no ad slot/close/adsense in code", !/adSlot|adClose|adLabel|adsense|廣告（示範位）|广告（示范位）/.test(html));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

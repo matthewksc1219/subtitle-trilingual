@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "released": "2026-12-19",
   "url": "https://github.com/matthewksc1219/subtitle-trilingual",
   "notes": {
-    "zh-Hant": "加入新版本提示：發現更新會溫和提醒，可稍後或跳過。",
-    "zh-Hans": "加入新版本提示：发现更新会温和提醒，可稍后或跳过。",
-    "en": "Adds gentle update notifications with remind-later and skip options."
+    "zh-Hant": "冇廣告版、免費、任何人都可以用：移除廣告示範位，唔賣廣告、冇付費牆。",
+    "zh-Hans": "无广告版、免费、任何人都可用：移除广告示范位，不卖广告、无付费墙。",
+    "en": "Ad-free and free for everyone: removed the ad demo slot; no ads, no paywall."
   }
 }

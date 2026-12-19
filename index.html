@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>字幕三語通 Trilingual Subtitle Assistant</title>
 <meta name="description" content="繁體／簡體／英文三語字幕本機處理：匯入、時間軸修正、繁簡轉換、雙語合併、檢查、匯出。Local-first trilingual subtitle tool.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -58,7 +58,6 @@ video{width:100%;max-height:52vh;background:#000;border-radius:12px}
 .captionOverlay{background:#000;color:#fff;text-align:center;padding:14px;border-radius:12px;min-height:64px;font-size:1.25rem;font-weight:700;white-space:pre-line}
 details{border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:12px;background:var(--panel2)}
 summary{cursor:pointer;font-weight:700;font-size:1.05rem;padding:6px 0}
-.ad{border:2px dashed var(--muted);border-radius:12px;padding:16px;text-align:center;color:var(--muted)}
 .hidden{display:none!important}
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .toolbar .spacer{flex:1}
@@ -69,6 +68,25 @@ ul.warnlist button{background:none;border:none;color:var(--warn);cursor:pointer;
 table{border-collapse:collapse;width:100%}
 td,th{border:1px solid var(--border);padding:8px;text-align:left}
 @media(max-width:640px){.cue .times input{width:118px}h1{font-size:1.5rem}.card{padding:16px}}
+</style>
+<style id="overflow-guard">
+/* 移動端溢出防護（2026-12-19 統一標準）：唔畀任何元素撐闊頁面 */
+html,body{overflow-x:clip;max-width:100%}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg,iframe{max-width:100%}
+img,video{height:auto}
+pre{max-width:100%;overflow-x:auto}
+table{max-width:100%}
+input,select,textarea{max-width:100%}
+input[type="file"]{width:100%}
+label{max-width:100%}
+.modalbox,.dialog,[role="dialog"]{max-width:calc(100vw - 24px)}
+.bottom-nav,.bottomnav,.tabbar{padding-bottom:env(safe-area-inset-bottom)}
+@media (max-width:768px){
+  input,select,textarea{font-size:max(16px,1em) !important} /* 防 iOS 聚焦自動放大 */
+  header,.topbar,.headtools{flex-wrap:wrap}
+  .table-wrap,.table-responsive{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -267,14 +285,9 @@ td,th{border:1px solid var(--border);padding:8px;text-align:left}
     <button class="btn warnb" id="clearBtn" data-i18n="clearAll">一鍵清除全部本機資料</button>
   </section>
 
-  <div class="ad" id="adSlot">
-    <p><span class="badge" data-i18n="adLabel">廣告（示範位）</span></p>
-    <p data-i18n="adText">免費版預留廣告位示範，未接真廣告。付費版無廣告。長者／SEN／專注／小朋友模式自動隱藏。</p>
-    <button class="btn secondary small" id="adClose" data-i18n="adClose">關閉廣告</button>
-  </div>
 </main>
 <footer style="max-width:1100px;margin:auto;padding:0 20px 40px;color:var(--muted)">
-  <p id="footText">字幕三語通 v1.1.0 · 本機優先 · 唔保證翻譯準確，重要內容請人工校對。</p>
+  <p id="footText">字幕三語通 v1.1.1 · 本機優先 · 唔保證翻譯準確，重要內容請人工校對。</p>
 </footer>
 <script>
 /*CORE_START*/
@@ -586,7 +599,6 @@ aiTitle:"英文翻譯：手動或 AI Key",aiHint:"無 Key 都用得：直接喺�
 addKey:"＋ 加一個 Key（最多 5 個）",targetLang:"翻譯去",translate:"逐句翻譯（保留時間軸）",
 histTitle:"歷史紀錄（進階）",histHint:"每次匯入／處理會自動存一個快照喺裝置，可以還原。唔會上傳。",
 privTitle:"私隱",privHint:"字幕、影片、Key、詞彙表、歷史全部只存你部裝置。呢個單檔離線版斷網都用到（AI 翻譯除外，要連去你揀嘅供應商）。",clearAll:"一鍵清除全部本機資料",
-adLabel:"廣告（示範位）",adText:"免費版預留廣告位示範，未接真廣告。付費版無廣告。長者／SEN／專注／小朋友模式自動隱藏。",adClose:"關閉廣告",
 ready:"準備好。匯入字幕或者載入範例開始。",loaded:"已載入",cuesUnit:"句",noCues:"未有字幕，請先匯入。",parseFail:"讀唔到字幕內容，請檢查格式（SRT／VTT／ASS／TXT）。",
 applied:"已處理。檢查下面預覽，啱就下載。",needEn:"英文行未填：請手動填第二行，或者用下面 AI Key 翻譯。唔會扮有機器翻譯。",
 downloaded:"已下載。",copied:"已複製到剪貼簿。",checkOk:"檢查通過：無重疊、無過長、閱讀速度正常。",checkFound:"發現以下問題，撳可以跳去嗰句：",
@@ -602,8 +614,8 @@ guideOR:"去 openrouter.ai 註冊 → Keys → 建立 Key → 揀有 :free 嘅�
 guidePaid:"付費供應商會按用量收費，費用由你帳戶承擔。先睇清楚價錢先用。",
 noKey:"未有可用 Key：請加一個免費／本地供應商，或者手動填英文。",translating:"翻譯緊…",translateDone:"翻譯完成，請逐句校對。",translateFail:"翻譯失敗：",
 connOk:"連線成功。",connFail:"連線失敗：",confirmSend:"翻譯會將字幕文字直連送去你揀嘅供應商（本地供應商除外），費用由你帳戶承擔。繼續？",
-videoLoaded:"影片已載入（本機預覽，唔上傳）。",childNote:"小朋友模式：請家長／教師陪同使用，AI Key 同廣告已隱藏。",
-mediaTitle:"或者：影片／音檔轉字幕",mediaHint:"揀影片或音檔，用你自己嘅免費 Key（Groq 優先）轉寫成字幕。呢一步會將檔案上傳去你揀嘅供應商，唔係本機轉寫；無 Key 可以先申請免費 Key，或者用本地 Whisper 工具轉好 SRT 再匯入。檔案太大（約 25MB 以上）供應商可能拒絕，請先壓縮或剪段。轉寫結果一定要校對，廣東話夾英文可能有錯。",pickMedia:"揀影片／音檔",mediaLang:"講話語言",langYue:"廣東話（用 zh，靠模型辨識）",langMandarin:"普通話（zh）",langAuto:"自動偵測",transcribe:"開始轉寫",dualCol:"雙欄編輯",speakerExport:"匯出包講者標籤",platformTitle:"匯出去剪輯軟件點揀？",platformHint:"通用：SRT 幾乎全部軟件都食。Final Cut Pro：用 SRT（File → Import → Closed Captions），中文進階可用 iTT（本工具未支援，先用 SRT）。Premiere Pro：SRT 匯入做字幕軌。DaVinci Resolve：SRT 匯入字幕軌；如果時間軸由 01:00:00:00 開始，撳下面「Resolve +1 小時」先匯出。CapCut／YouTube：SRT。網頁播放器：VTT。字型顏色喺剪輯軟件入面再調。",resolveOffset:"Resolve +1 小時偏移",speakerTitle:"講者分離（進階）",speakerHint:"匯入時會自動認 [講者1]、講者A：、Speaker 1: 同 ASS 講者欄；每句上面可以直接改講者名。呢度係手動／半自動整理，唔係 AI 聲紋辨識，邊個講要你核對。改名對照每行「舊名=新名」。",speakerApply:"批量改講者名",summaryTitle:"內容摘要",summaryHint:"本機摘要唔使 Key、唔上傳：抽關鍵詞、重點句同章節時間點。AI 摘要會用你嘅 Key／本地 Agent，雲端送出前會先確認。摘要只係輔助，請核對原文。",summaryLocal:"本機摘要（免費）",summaryAi:"AI 摘要",summaryDl:"下載摘要 MD",batchAll:"全部下載",speaker:"講者",speakerDone:"講者名已更新。",mediaNoFile:"請先揀影片或音檔。",mediaNoKey:"未有可用嘅轉寫 Key：請喺下面加 Groq 免費 Key（唔綁卡），或者用本地 Whisper 工具轉好 SRT 再匯入。唔會扮本機轉寫。",mediaConfirm:"轉寫會將呢個檔案上傳去你揀嘅供應商，用你帳戶嘅免費額度／費用。檔案約 {mb} MB。繼續？",mediaWorking:"轉寫緊，請等候…",mediaDone:"轉寫完成，請逐句校對（廣東話夾英文可能有錯）。",mediaFail:"轉寫失敗：",summaryDone:"摘要完成，請核對原文。",sumTitle:"摘要",sumCues:"字幕句數",sumDuration:"長度",sumSpeakers:"講者",sumKeywords:"關鍵詞",sumPoints:"重點句",sumChapters:"章節時間點",batchNone:"未有批量檔案，請先揀多個字幕檔。",resolveDone:"已加 1 小時偏移，匯出俾 DaVinci Resolve 用。",foot:"字幕三語通 v1.1.0 · 本機優先 · 唔保證翻譯準確，重要內容請人工校對。"},
+videoLoaded:"影片已載入（本機預覽，唔上傳）。",childNote:"小朋友模式：請家長／教師陪同使用，AI Key 已隱藏。",
+mediaTitle:"或者：影片／音檔轉字幕",mediaHint:"揀影片或音檔，用你自己嘅免費 Key（Groq 優先）轉寫成字幕。呢一步會將檔案上傳去你揀嘅供應商，唔係本機轉寫；無 Key 可以先申請免費 Key，或者用本地 Whisper 工具轉好 SRT 再匯入。檔案太大（約 25MB 以上）供應商可能拒絕，請先壓縮或剪段。轉寫結果一定要校對，廣東話夾英文可能有錯。",pickMedia:"揀影片／音檔",mediaLang:"講話語言",langYue:"廣東話（用 zh，靠模型辨識）",langMandarin:"普通話（zh）",langAuto:"自動偵測",transcribe:"開始轉寫",dualCol:"雙欄編輯",speakerExport:"匯出包講者標籤",platformTitle:"匯出去剪輯軟件點揀？",platformHint:"通用：SRT 幾乎全部軟件都食。Final Cut Pro：用 SRT（File → Import → Closed Captions），中文進階可用 iTT（本工具未支援，先用 SRT）。Premiere Pro：SRT 匯入做字幕軌。DaVinci Resolve：SRT 匯入字幕軌；如果時間軸由 01:00:00:00 開始，撳下面「Resolve +1 小時」先匯出。CapCut／YouTube：SRT。網頁播放器：VTT。字型顏色喺剪輯軟件入面再調。",resolveOffset:"Resolve +1 小時偏移",speakerTitle:"講者分離（進階）",speakerHint:"匯入時會自動認 [講者1]、講者A：、Speaker 1: 同 ASS 講者欄；每句上面可以直接改講者名。呢度係手動／半自動整理，唔係 AI 聲紋辨識，邊個講要你核對。改名對照每行「舊名=新名」。",speakerApply:"批量改講者名",summaryTitle:"內容摘要",summaryHint:"本機摘要唔使 Key、唔上傳：抽關鍵詞、重點句同章節時間點。AI 摘要會用你嘅 Key／本地 Agent，雲端送出前會先確認。摘要只係輔助，請核對原文。",summaryLocal:"本機摘要（免費）",summaryAi:"AI 摘要",summaryDl:"下載摘要 MD",batchAll:"全部下載",speaker:"講者",speakerDone:"講者名已更新。",mediaNoFile:"請先揀影片或音檔。",mediaNoKey:"未有可用嘅轉寫 Key：請喺下面加 Groq 免費 Key（唔綁卡），或者用本地 Whisper 工具轉好 SRT 再匯入。唔會扮本機轉寫。",mediaConfirm:"轉寫會將呢個檔案上傳去你揀嘅供應商，用你帳戶嘅免費額度／費用。檔案約 {mb} MB。繼續？",mediaWorking:"轉寫緊，請等候…",mediaDone:"轉寫完成，請逐句校對（廣東話夾英文可能有錯）。",mediaFail:"轉寫失敗：",summaryDone:"摘要完成，請核對原文。",sumTitle:"摘要",sumCues:"字幕句數",sumDuration:"長度",sumSpeakers:"講者",sumKeywords:"關鍵詞",sumPoints:"重點句",sumChapters:"章節時間點",batchNone:"未有批量檔案，請先揀多個字幕檔。",resolveDone:"已加 1 小時偏移，匯出俾 DaVinci Resolve 用。",foot:"字幕三語通 v1.1.1 · 本機優先 · 唔保證翻譯準確，重要內容請人工校對。"},
 "zh-Hans":{tagline:"繁体／简体／英文三语字幕，一部设备搞定。全部本机处理，不上传。",lang:"语言",mode:"模式",modeSimple:"一般模式",modeAdv:"进阶模式",audience:"使用者",audGeneral:"一般",audElder:"长者",audSen:"SEN／专注",audChild:"小朋友（家长陪同）",hc:"高对比",rm:"减少动画",
 step1:"导入字幕",step1hint:"支持 SRT／VTT／ASS／TXT。拖入文件、点按钮选文件，或贴上文字。文件只留在你的设备。",dropHere:"将字幕文件拖到这里",pickFile:"选字幕文件",sample:"载入范例",pasteTitle:"或贴上字幕文字",pasteLoad:"载入贴上内容",
 step2:"选输出",step2hint:"繁简互转在本机即刻做，不用网络。英文翻译要自己填，或用你自己的 AI Key（见下面）。无 Key 不会假装有机器翻译。",outHant:"繁体中文",outHans:"简体中文",outEn:"English",outHantEn:"繁体＋英文",outHansEn:"简体＋英文",outHantHans:"繁体＋简体",apply:"一键处理",
@@ -617,7 +629,6 @@ aiTitle:"英文翻译：手动或 AI Key",aiHint:"无 Key 也能用：直接在�
 addKey:"＋ 加一个 Key（最多 5 个）",targetLang:"翻译去",translate:"逐句翻译（保留时间轴）",
 histTitle:"历史纪录（进阶）",histHint:"每次导入／处理会自动存一个快照在设备，可以还原。不会上传。",
 privTitle:"隐私",privHint:"字幕、影片、Key、词汇表、历史全部只存你的设备。这个单档离线版断网也能用（AI 翻译除外，要连去你选的供应商）。",clearAll:"一键清除全部本机资料",
-adLabel:"广告（示范位）",adText:"免费版预留广告位示范，未接真广告。付费版无广告。长者／SEN／专注／小朋友模式自动隐藏。",adClose:"关闭广告",
 ready:"准备好。导入字幕或载入范例开始。",loaded:"已载入",cuesUnit:"句",noCues:"未有字幕，请先导入。",parseFail:"读不到字幕内容，请检查格式（SRT／VTT／ASS／TXT）。",
 applied:"已处理。检查下面预览，合适就下载。",needEn:"英文行未填：请手动填第二行，或用下面 AI Key 翻译。不会假装有机器翻译。",
 downloaded:"已下载。",copied:"已复制到剪贴板。",checkOk:"检查通过：无重叠、无过长、阅读速度正常。",checkFound:"发现以下问题，点可以跳去那句：",
@@ -633,8 +644,8 @@ guideOR:"去 openrouter.ai 注册 → Keys → 建立 Key → 选有 :free 的�
 guidePaid:"付费供应商会按用量收费，费用由你账户承担。先看清楚价钱才用。",
 noKey:"未有可用 Key：请加一个免费／本地供应商，或手动填英文。",translating:"翻译中…",translateDone:"翻译完成，请逐句校对。",translateFail:"翻译失败：",
 connOk:"连线成功。",connFail:"连线失败：",confirmSend:"翻译会将字幕文字直连送去你选的供应商（本地供应商除外），费用由你账户承担。继续？",
-videoLoaded:"影片已载入（本机预览，不上传）。",childNote:"小朋友模式：请家长／教师陪同使用，AI Key 和广告已隐藏。",
-mediaTitle:"或：影片／音频转字幕",mediaHint:"选影片或音频，用你自己的免费 Key（Groq 优先）转写成字幕。这一步会将文件上传去你选的供应商，不是本机转写；无 Key 可先申请免费 Key，或用本地 Whisper 工具转好 SRT 再导入。文件太大（约 25MB 以上）供应商可能拒绝，请先压缩或剪段。转写结果一定要校对，广东话夹英文可能有错。",pickMedia:"选影片／音频",mediaLang:"讲话语言",langYue:"广东话（用 zh，靠模型辨识）",langMandarin:"普通话（zh）",langAuto:"自动侦测",transcribe:"开始转写",dualCol:"双栏编辑",speakerExport:"导出包讲者标签",platformTitle:"导出到剪辑软件怎么选？",platformHint:"通用：SRT 几乎全部软件都支持。Final Cut Pro：用 SRT（File → Import → Closed Captions），中文进阶可用 iTT（本工具未支持，先用 SRT）。Premiere Pro：SRT 导入做字幕轨。DaVinci Resolve：SRT 导入字幕轨；如果时间轴由 01:00:00:00 开始，点下面「Resolve +1 小时」再导出。CapCut／YouTube：SRT。网页播放器：VTT。字体颜色在剪辑软件里再调。",resolveOffset:"Resolve +1 小时偏移",speakerTitle:"讲者分离（进阶）",speakerHint:"导入时会自动认 [讲者1]、讲者A：、Speaker 1: 和 ASS 讲者栏；每句上面可以直接改讲者名。这里是手动／半自动整理，不是 AI 声纹辨识，谁讲要你核对。改名对照每行「旧名=新名」。",speakerApply:"批量改讲者名",summaryTitle:"内容摘要",summaryHint:"本机摘要不用 Key、不上传：抽关键词、重点句和章节时间点。AI 摘要会用你的 Key／本地 Agent，云端送出前会先确认。摘要只是辅助，请核对原文。",summaryLocal:"本机摘要（免费）",summaryAi:"AI 摘要",summaryDl:"下载摘要 MD",batchAll:"全部下载",speaker:"讲者",speakerDone:"讲者名已更新。",mediaNoFile:"请先选影片或音频。",mediaNoKey:"未有可用的转写 Key：请在下面加 Groq 免费 Key（不绑卡），或用本地 Whisper 工具转好 SRT 再导入。不会假装本机转写。",mediaConfirm:"转写会将这个文件上传去你选的供应商，用你账户的免费额度／费用。文件约 {mb} MB。继续？",mediaWorking:"转写中，请等候…",mediaDone:"转写完成，请逐句校对（广东话夹英文可能有错）。",mediaFail:"转写失败：",summaryDone:"摘要完成，请核对原文。",sumTitle:"摘要",sumCues:"字幕句数",sumDuration:"长度",sumSpeakers:"讲者",sumKeywords:"关键词",sumPoints:"重点句",sumChapters:"章节时间点",batchNone:"未有批量文件，请先选多个字幕文件。",resolveDone:"已加 1 小时偏移，导出给 DaVinci Resolve 用。",foot:"字幕三语通 v1.1.0 · 本机优先 · 不保证翻译准确，重要内容请人工校对。"},
+videoLoaded:"影片已载入（本机预览，不上传）。",childNote:"小朋友模式：请家长／教师陪同使用，AI Key 已隐藏。",
+mediaTitle:"或：影片／音频转字幕",mediaHint:"选影片或音频，用你自己的免费 Key（Groq 优先）转写成字幕。这一步会将文件上传去你选的供应商，不是本机转写；无 Key 可先申请免费 Key，或用本地 Whisper 工具转好 SRT 再导入。文件太大（约 25MB 以上）供应商可能拒绝，请先压缩或剪段。转写结果一定要校对，广东话夹英文可能有错。",pickMedia:"选影片／音频",mediaLang:"讲话语言",langYue:"广东话（用 zh，靠模型辨识）",langMandarin:"普通话（zh）",langAuto:"自动侦测",transcribe:"开始转写",dualCol:"双栏编辑",speakerExport:"导出包讲者标签",platformTitle:"导出到剪辑软件怎么选？",platformHint:"通用：SRT 几乎全部软件都支持。Final Cut Pro：用 SRT（File → Import → Closed Captions），中文进阶可用 iTT（本工具未支持，先用 SRT）。Premiere Pro：SRT 导入做字幕轨。DaVinci Resolve：SRT 导入字幕轨；如果时间轴由 01:00:00:00 开始，点下面「Resolve +1 小时」再导出。CapCut／YouTube：SRT。网页播放器：VTT。字体颜色在剪辑软件里再调。",resolveOffset:"Resolve +1 小时偏移",speakerTitle:"讲者分离（进阶）",speakerHint:"导入时会自动认 [讲者1]、讲者A：、Speaker 1: 和 ASS 讲者栏；每句上面可以直接改讲者名。这里是手动／半自动整理，不是 AI 声纹辨识，谁讲要你核对。改名对照每行「旧名=新名」。",speakerApply:"批量改讲者名",summaryTitle:"内容摘要",summaryHint:"本机摘要不用 Key、不上传：抽关键词、重点句和章节时间点。AI 摘要会用你的 Key／本地 Agent，云端送出前会先确认。摘要只是辅助，请核对原文。",summaryLocal:"本机摘要（免费）",summaryAi:"AI 摘要",summaryDl:"下载摘要 MD",batchAll:"全部下载",speaker:"讲者",speakerDone:"讲者名已更新。",mediaNoFile:"请先选影片或音频。",mediaNoKey:"未有可用的转写 Key：请在下面加 Groq 免费 Key（不绑卡），或用本地 Whisper 工具转好 SRT 再导入。不会假装本机转写。",mediaConfirm:"转写会将这个文件上传去你选的供应商，用你账户的免费额度／费用。文件约 {mb} MB。继续？",mediaWorking:"转写中，请等候…",mediaDone:"转写完成，请逐句校对（广东话夹英文可能有错）。",mediaFail:"转写失败：",summaryDone:"摘要完成，请核对原文。",sumTitle:"摘要",sumCues:"字幕句数",sumDuration:"长度",sumSpeakers:"讲者",sumKeywords:"关键词",sumPoints:"重点句",sumChapters:"章节时间点",batchNone:"未有批量文件，请先选多个字幕文件。",resolveDone:"已加 1 小时偏移，导出给 DaVinci Resolve 用。",foot:"字幕三语通 v1.1.1 · 本机优先 · 不保证翻译准确，重要内容请人工校对。"},
 "en":{tagline:"Traditional / Simplified / English subtitles, all on your device. Nothing is uploaded.",lang:"Language",mode:"Mode",modeSimple:"Simple",modeAdv:"Advanced",audience:"User",audGeneral:"General",audElder:"Elder",audSen:"SEN / Focus",audChild:"Child (with adult)",hc:"High contrast",rm:"Reduce motion",
 step1:"Import subtitles",step1hint:"SRT / VTT / ASS / TXT supported. Drop a file, pick one, or paste text. Files stay on your device.",dropHere:"Drop subtitle file here",pickFile:"Pick subtitle file",sample:"Load sample",pasteTitle:"Or paste subtitle text",pasteLoad:"Load pasted text",
 step2:"Choose output",step2hint:"Traditional/Simplified conversion runs locally, no network. English needs manual entry or your own AI key (below). Without a key we never fake machine translation.",outHant:"Traditional Chinese",outHans:"Simplified Chinese",outEn:"English",outHantEn:"Traditional + English",outHansEn:"Simplified + English",outHantHans:"Traditional + Simplified",apply:"Process",
@@ -648,7 +659,6 @@ aiTitle:"English: manual or AI key",aiHint:"Works without a key: type English in
 addKey:"＋ Add key (max 5)",targetLang:"Translate to",translate:"Translate cues (keep timing)",
 histTitle:"History (advanced)",histHint:"Snapshots are saved on your device on import/process and can be restored. Never uploaded.",
 privTitle:"Privacy",privHint:"Subtitles, video, keys, glossary and history stay on your device. This single-file version works offline (except AI translation, which connects to your provider).",clearAll:"Clear all local data",
-adLabel:"Ad (demo slot)",adText:"Demo ad slot for the free version; no real ads connected. Paid version has no ads. Hidden for elder/SEN/focus/child modes.",adClose:"Close ad",
 ready:"Ready. Import subtitles or load the sample.",loaded:"Loaded",cuesUnit:"cues",noCues:"No subtitles yet — import first.",parseFail:"Could not read subtitles. Check the format (SRT / VTT / ASS / TXT).",
 applied:"Processed. Review below, then download.",needEn:"English lines are empty: fill second lines manually or translate with an AI key below. We do not fake machine translation.",
 downloaded:"Downloaded.",copied:"Copied to clipboard.",checkOk:"Check passed: no overlaps, no over-long lines, reading speed OK.",checkFound:"Issues found — click to jump to the cue:",
@@ -664,8 +674,8 @@ guideOR:"Register at openrouter.ai → Keys → create a key → pick a :free mo
 guidePaid:"Paid providers charge by usage to your account. Check pricing first.",
 noKey:"No usable key: add a free/local provider, or type English manually.",translating:"Translating…",translateDone:"Translation done — please proofread each cue.",translateFail:"Translation failed: ",
 connOk:"Connection OK.",connFail:"Connection failed: ",confirmSend:"Translation sends subtitle text directly to your chosen provider (except local ones) at your account's cost. Continue?",
-videoLoaded:"Video loaded (local preview, not uploaded).",childNote:"Child mode: please use with a parent/teacher. AI keys and ads are hidden.",
-mediaTitle:"Or: video / audio to subtitles",mediaHint:"Pick a video or audio file and transcribe it with your own free key (Groq first). This uploads the file to your chosen provider — it is not on-device transcription. Without a key, apply for a free key below or transcribe locally with a Whisper tool and import the SRT. Files over about 25 MB may be rejected; compress or split first. Always proofread, especially Cantonese mixed with English.",pickMedia:"Pick video / audio",mediaLang:"Spoken language",langYue:"Cantonese (sent as zh, model detects)",langMandarin:"Mandarin (zh)",langAuto:"Auto-detect",transcribe:"Transcribe",dualCol:"Two-column edit",speakerExport:"Include speaker labels in export",platformTitle:"Which format for editing software?",platformHint:"General: SRT works almost everywhere. Final Cut Pro: SRT via File → Import → Closed Captions (iTT is the advanced Chinese option; not supported here yet, use SRT). Premiere Pro: import SRT as a caption track. DaVinci Resolve: import SRT onto a subtitle track; if your timeline starts at 01:00:00:00, apply the Resolve +1 hour offset before exporting. CapCut / YouTube: SRT. Web players: VTT. Fonts and colours are set inside the editor.",resolveOffset:"Resolve +1 hour offset",speakerTitle:"Speakers (advanced)",speakerHint:"Import recognises [講者1], 講者A：, Speaker 1: and the ASS name field; edit the speaker on each cue. This is manual / semi-automatic tidying, not AI voice diarisation — check who said what. Rename map: one “old=new” per line.",speakerApply:"Rename speakers in bulk",summaryTitle:"Summary",summaryHint:"Local summary needs no key and uploads nothing: keywords, key lines and chapter timestamps. AI summary uses your key / local agent and confirms before any cloud send. Summaries are an aid — check the original.",summaryLocal:"Local summary (free)",summaryAi:"AI summary",summaryDl:"Download summary MD",batchAll:"Download all",speaker:"Speaker",speakerDone:"Speaker names updated.",mediaNoFile:"Pick a video or audio file first.",mediaNoKey:"No transcription key available: add a free Groq key below (no card), or transcribe with a local Whisper tool and import the SRT. We do not fake on-device transcription.",mediaConfirm:"Transcription uploads this file to your chosen provider using your account's free quota / charges. File is about {mb} MB. Continue?",mediaWorking:"Transcribing, please wait…",mediaDone:"Transcription done — proofread each cue (Cantonese-English mix may err).",mediaFail:"Transcription failed: ",summaryDone:"Summary done — check against the original.",sumTitle:"Summary",sumCues:"Cues",sumDuration:"Duration",sumSpeakers:"Speakers",sumKeywords:"Keywords",sumPoints:"Key lines",sumChapters:"Chapter timestamps",batchNone:"No batch files yet — pick multiple subtitle files first.",resolveDone:"Added 1 hour offset for DaVinci Resolve export.",foot:"Trilingual Subtitle Assistant v1.1.0 · Local-first · Translation accuracy not guaranteed; proofread important content."}
+videoLoaded:"Video loaded (local preview, not uploaded).",childNote:"Child mode: please use with a parent/teacher. AI keys are hidden.",
+mediaTitle:"Or: video / audio to subtitles",mediaHint:"Pick a video or audio file and transcribe it with your own free key (Groq first). This uploads the file to your chosen provider — it is not on-device transcription. Without a key, apply for a free key below or transcribe locally with a Whisper tool and import the SRT. Files over about 25 MB may be rejected; compress or split first. Always proofread, especially Cantonese mixed with English.",pickMedia:"Pick video / audio",mediaLang:"Spoken language",langYue:"Cantonese (sent as zh, model detects)",langMandarin:"Mandarin (zh)",langAuto:"Auto-detect",transcribe:"Transcribe",dualCol:"Two-column edit",speakerExport:"Include speaker labels in export",platformTitle:"Which format for editing software?",platformHint:"General: SRT works almost everywhere. Final Cut Pro: SRT via File → Import → Closed Captions (iTT is the advanced Chinese option; not supported here yet, use SRT). Premiere Pro: import SRT as a caption track. DaVinci Resolve: import SRT onto a subtitle track; if your timeline starts at 01:00:00:00, apply the Resolve +1 hour offset before exporting. CapCut / YouTube: SRT. Web players: VTT. Fonts and colours are set inside the editor.",resolveOffset:"Resolve +1 hour offset",speakerTitle:"Speakers (advanced)",speakerHint:"Import recognises [講者1], 講者A：, Speaker 1: and the ASS name field; edit the speaker on each cue. This is manual / semi-automatic tidying, not AI voice diarisation — check who said what. Rename map: one “old=new” per line.",speakerApply:"Rename speakers in bulk",summaryTitle:"Summary",summaryHint:"Local summary needs no key and uploads nothing: keywords, key lines and chapter timestamps. AI summary uses your key / local agent and confirms before any cloud send. Summaries are an aid — check the original.",summaryLocal:"Local summary (free)",summaryAi:"AI summary",summaryDl:"Download summary MD",batchAll:"Download all",speaker:"Speaker",speakerDone:"Speaker names updated.",mediaNoFile:"Pick a video or audio file first.",mediaNoKey:"No transcription key available: add a free Groq key below (no card), or transcribe with a local Whisper tool and import the SRT. We do not fake on-device transcription.",mediaConfirm:"Transcription uploads this file to your chosen provider using your account's free quota / charges. File is about {mb} MB. Continue?",mediaWorking:"Transcribing, please wait…",mediaDone:"Transcription done — proofread each cue (Cantonese-English mix may err).",mediaFail:"Transcription failed: ",summaryDone:"Summary done — check against the original.",sumTitle:"Summary",sumCues:"Cues",sumDuration:"Duration",sumSpeakers:"Speakers",sumKeywords:"Keywords",sumPoints:"Key lines",sumChapters:"Chapter timestamps",batchNone:"No batch files yet — pick multiple subtitle files first.",resolveDone:"Added 1 hour offset for DaVinci Resolve export.",foot:"Trilingual Subtitle Assistant v1.1.1 · Local-first · Translation accuracy not guaranteed; proofread important content."}
 };
 var PROVIDERS=[
  {id:"ollama",name:"Ollama（本地）",kind:"freeLocal",guide:"guideLocal",base:"http://localhost:11434/v1",model:"qwen2.5:7b",local:true},
@@ -907,7 +917,6 @@ function init(){
   if(localStorage.getItem("tsa-mode")==="advanced"){$("modeSel").value="advanced";$("modeSel").onchange();}
   $("audSel").onchange=function(){
     var v=this.value;
-    $("adSlot").classList.toggle("hidden",v!=="general");
     if(v==="elder"){document.documentElement.style.setProperty("--fs","22px");}
     else if(v==="sen"){document.body.classList.add("rm");$("rmBtn").setAttribute("aria-pressed","true");document.documentElement.style.setProperty("--fs","19px");}
     else if(v==="child"){document.documentElement.style.setProperty("--fs","20px");setStatus(t("childNote"));}
@@ -919,7 +928,6 @@ function init(){
   $("fontBtn").onclick=function(){state.font=(state.font+1)%3;document.documentElement.style.setProperty("--fs",["18px","21px","25px"][state.font]);$("fontBtn").textContent=["A","A+","A++"][state.font];};
   $("hcBtn").onclick=function(){var on=document.body.classList.toggle("hc");this.setAttribute("aria-pressed",on);};
   $("rmBtn").onclick=function(){var on=document.body.classList.toggle("rm");this.setAttribute("aria-pressed",on);};
-  $("adClose").onclick=function(){$("adSlot").classList.add("hidden");};
   // import
   $("pickBtn").onclick=function(){$("fileInput").click();};
   $("fileInput").onchange=function(){if(this.files[0])readFile(this.files[0],loadText);};
@@ -1102,7 +1110,7 @@ document.addEventListener("DOMContentLoaded",init);
 <!-- update-check:start -->
 <script>
 (function(){try{
-var CUR="1.1.0",REPO="matthewksc1219/subtitle-trilingual",REMOTE=1;
+var CUR="1.1.1",REPO="matthewksc1219/subtitle-trilingual",REMOTE=1;
 var K="uc2_"+REPO.replace(/\W/g,"_");
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(K+k);localStorage.setItem(K+k,v)}catch(e){return null}}
 function lang(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/lang|locale|language/i.test(k)){var v=localStorage.getItem(k)||"";if(/en/i.test(v))return"en";if(/hans|zh-cn|sc/i.test(v))return"zh-Hans";if(/hant|zh/i.test(v))return"zh-Hant"}}}catch(e){}
