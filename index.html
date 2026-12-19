@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字幕三語通 Trilingual Subtitle Assistant</title>
+<meta name="description" content="繁體／簡體／英文三語字幕本機處理：匯入、時間軸修正、繁簡轉換、雙語合併、檢查、匯出。Local-first trilingual subtitle tool.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--panel2:#16213a;--text:#f1f5f9;--muted:#a8b8cc;--accent:#38bdf8;--accent2:#fbbf24;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--border:#334155;--fs:18px;--radius:16px}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;font-family:"Noto Sans TC","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+body.hc{--bg:#000;--panel:#0a0a0a;--panel2:#111;--text:#fff;--muted:#e5e5e5;--accent:#ffd700;--accent2:#ffd700;--border:#fff;--ok:#00ff88;--warn:#ffd700;--bad:#ff6b6b}
+body.rm *{transition:none!important;animation:none!important}
+button,input,select,textarea{font:inherit;color:inherit;max-width:100%}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+header{padding:28px 20px 8px;max-width:1100px;margin:auto}
+h1{font-size:1.9rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0}
+main{max-width:1100px;margin:auto;padding:16px 20px 60px;display:flex;flex-direction:column;gap:22px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.card h2{margin:0 0 6px;font-size:1.3rem}
+.hint{color:var(--muted);font-size:.92rem;margin:4px 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{background:var(--accent);color:#082f49;border:none;border-radius:12px;padding:14px 22px;font-weight:700;cursor:pointer;min-height:52px}
+body.hc .btn{color:#000}
+.btn.secondary{background:transparent;color:var(--text);border:2px solid var(--border)}
+.btn.warnb{background:transparent;color:var(--warn);border:2px solid var(--warn)}
+.btn.small{padding:8px 14px;min-height:42px;font-size:.92rem}
+.btn[aria-pressed="true"]{background:var(--accent2);color:#451a03}
+input[type=text],input[type=number],input[type=password],select,textarea{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;min-height:48px}
+textarea{width:100%;min-height:90px;resize:vertical}
+label{font-weight:600}
+.drop{border:3px dashed var(--border);border-radius:var(--radius);padding:30px 18px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.stepnum{display:inline-flex;width:38px;height:38px;border-radius:50%;background:var(--accent);color:#082f49;font-weight:800;align-items:center;justify-content:center;margin-right:10px;vertical-align:middle}
+.bigcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:14px 0}
+.bigcard{background:var(--panel2);border:2px solid var(--border);border-radius:var(--radius);padding:20px 12px;text-align:center;cursor:pointer;font-weight:700;font-size:1.05rem;min-height:92px}
+.bigcard[aria-pressed="true"]{border-color:var(--accent2);background:#2b3a55}
+body.hc .bigcard[aria-pressed="true"]{background:#333}
+.cue{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--panel2)}
+.cue.active{border-color:var(--accent2);box-shadow:0 0 0 2px var(--accent2)}
+.cue .times{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.cue .times input{width:132px;padding:7px 9px;min-height:40px;font-variant-numeric:tabular-nums;background:var(--panel);border:1px solid var(--border);border-radius:8px;color:var(--text)}
+.cue textarea{min-height:52px;margin-bottom:8px}
+.cue .idx{font-weight:800;color:var(--accent);min-width:2.2em}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:700;border:1px solid var(--border)}
+.badge.bad{color:var(--bad);border-color:var(--bad)}
+.badge.warn{color:var(--warn);border-color:var(--warn)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+video{width:100%;max-height:52vh;background:#000;border-radius:12px}
+.captionOverlay{background:#000;color:#fff;text-align:center;padding:14px;border-radius:12px;min-height:64px;font-size:1.25rem;font-weight:700;white-space:pre-line}
+details{border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin-bottom:12px;background:var(--panel2)}
+summary{cursor:pointer;font-weight:700;font-size:1.05rem;padding:6px 0}
+.ad{border:2px dashed var(--muted);border-radius:12px;padding:16px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toolbar .spacer{flex:1}
+.status{padding:12px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--border)}
+.status.err{border-color:var(--bad);color:var(--bad)}
+ul.warnlist{margin:8px 0;padding-left:22px}
+ul.warnlist button{background:none;border:none;color:var(--warn);cursor:pointer;text-decoration:underline;padding:2px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--border);padding:8px;text-align:left}
+@media(max-width:640px){.cue .times input{width:118px}h1{font-size:1.5rem}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="appTitle">字幕三語通</h1>
+  <p class="sub" data-i18n="tagline">繁體／簡體／英文三語字幕，一部裝置搞掂。全部本機處理，唔上傳。</p>
+  <div class="toolbar" style="margin-top:16px" role="toolbar" aria-label="settings">
+    <label for="langSel" data-i18n="lang">語言</label>
+    <select id="langSel" aria-label="Language">
+      <option value="zh-Hant">繁體中文</option><option value="zh-Hans">简体中文</option><option value="en">English</option>
+    </select>
+    <label for="modeSel" data-i18n="mode">模式</label>
+    <select id="modeSel"><option value="simple" data-i18n="modeSimple">一般模式</option><option value="advanced" data-i18n="modeAdv">進階模式</option></select>
+    <label for="audSel" data-i18n="audience">使用者</label>
+    <select id="audSel">
+      <option value="general" data-i18n="audGeneral">一般</option><option value="elder" data-i18n="audElder">長者</option>
+      <option value="sen" data-i18n="audSen">SEN／專注</option><option value="child" data-i18n="audChild">小朋友（家長陪同）</option>
+    </select>
+    <span class="spacer"></span>
+    <button class="btn secondary small" id="fontBtn" aria-label="font size">A</button>
+    <button class="btn secondary small" id="hcBtn" aria-pressed="false" data-i18n="hc">高對比</button>
+    <button class="btn secondary small" id="rmBtn" aria-pressed="false" data-i18n="rm">減少動畫</button>
+  </div>
+</header>
+<main>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <section class="card" aria-labelledby="s1">
+    <h2 id="s1"><span class="stepnum">1</span><span data-i18n="step1">匯入字幕</span></h2>
+    <p class="hint" data-i18n="step1hint">支援 SRT／VTT／ASS／TXT。拖入檔案、撳掣揀檔，或者貼上文字。檔案只留喺你部裝置。</p>
+    <div class="drop" id="dropZone" tabindex="0" role="button" aria-label="drop subtitle file">
+      <p data-i18n="dropHere">將字幕檔拖到呢度</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" id="pickBtn" data-i18n="pickFile">揀字幕檔</button>
+        <button class="btn secondary" id="sampleBtn" data-i18n="sample">載入範例</button>
+      </div>
+      <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa,.txt" class="hidden" aria-label="subtitle file">
+    </div>
+    <details style="margin-top:14px"><summary data-i18n="pasteTitle">或者貼上字幕文字</summary>
+      <textarea id="pasteBox" aria-label="paste subtitles" placeholder="1&#10;00:00:01,000 --> 00:00:04,000&#10;你好，歡迎收睇。"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn secondary" id="pasteBtn" data-i18n="pasteLoad">載入貼上內容</button></div>
+    </details>
+    <p class="hint" id="fileInfo"></p>
+  </section>
+
+  <section class="card" aria-labelledby="s2">
+    <h2 id="s2"><span class="stepnum">2</span><span data-i18n="step2">揀輸出</span></h2>
+    <p class="hint" data-i18n="step2hint">繁簡互轉喺本機即刻做，唔使網絡。英文翻譯要自己填，或者用你自己嘅 AI Key（見下面）。無 Key 唔會扮有機器翻譯。</p>
+    <div class="bigcards" id="outCards" role="group" aria-label="output">
+      <button class="bigcard" data-out="hant" aria-pressed="true" data-i18n="outHant">繁體中文</button>
+      <button class="bigcard" data-out="hans" aria-pressed="false" data-i18n="outHans">簡體中文</button>
+      <button class="bigcard" data-out="en" aria-pressed="false" data-i18n="outEn">English</button>
+      <button class="bigcard" data-out="hant-en" aria-pressed="false" data-i18n="outHantEn">繁體＋英文</button>
+      <button class="bigcard" data-out="hans-en" aria-pressed="false" data-i18n="outHansEn">簡體＋英文</button>
+      <button class="bigcard" data-out="hant-hans" aria-pressed="false" data-i18n="outHantHans">繁體＋簡體</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="applyBtn" data-i18n="apply">一鍵處理</button>
+      <span class="hint" id="applyHint"></span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="s3">
+    <h2 id="s3"><span class="stepnum">3</span><span data-i18n="step3">預覽、修正、下載</span></h2>
+    <div class="row" style="margin-bottom:14px">
+      <label for="fmtSel" data-i18n="fmt">格式</label>
+      <select id="fmtSel"><option value="srt">SRT</option><option value="vtt">VTT</option><option value="ass">ASS</option><option value="txt">TXT</option></select>
+      <label for="styleSel" data-i18n="styleTpl">樣式範本</label>
+      <select id="styleSel"></select>
+      <button class="btn" id="dlBtn" data-i18n="download">下載字幕</button>
+      <button class="btn secondary" id="copyBtn" data-i18n="copy">複製</button>
+      <button class="btn secondary" id="checkBtn" data-i18n="check">檢查字幕</button>
+    </div>
+    <div id="checkOut" aria-live="polite"></div>
+    <div id="cueList" aria-label="cues"></div>
+    <div class="row"><button class="btn secondary" id="addCueBtn" data-i18n="addCue">＋ 加一句</button></div>
+  </section>
+
+  <section class="card" aria-labelledby="timeH">
+    <h2 id="timeH" data-i18n="timeTitle">時間軸修正</h2>
+    <p class="hint" data-i18n="timeHint">字幕早咗／遲咗就整體偏移；影片變速就用倍速。每句亦可以直接改時間。</p>
+    <div class="row">
+      <label for="offsetMs" data-i18n="offset">整體偏移（毫秒，正數延後）</label>
+      <input type="number" id="offsetMs" value="500" step="100" style="width:130px">
+      <button class="btn secondary" id="offsetBtn" data-i18n="applyOffset">套用偏移</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label for="speedVal" data-i18n="speed">倍速（例如 1.04）</label>
+      <input type="number" id="speedVal" value="1.04" step="0.01" min="0.1" max="4" style="width:110px">
+      <button class="btn secondary" id="speedBtn" data-i18n="applySpeed">套用倍速</button>
+      <button class="btn secondary" id="sortBtn" data-i18n="sortFix">排序＋修重疊</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="videoH">
+    <h2 id="videoH" data-i18n="videoTitle">影片預覽同步</h2>
+    <p class="hint" data-i18n="videoHint">揀你部裝置嘅影片預覽，影片唔會上傳。播放時會高亮而家嗰句；撳一句可以跳去嗰個時間。</p>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn secondary" id="videoPickBtn" data-i18n="pickVideo">揀本機影片</button>
+      <input type="file" id="videoInput" accept="video/*" class="hidden" aria-label="video file">
+      <span class="hint" id="videoInfo"></span>
+    </div>
+    <video id="videoEl" controls playsinline class="hidden"></video>
+    <div class="captionOverlay" id="captionOverlay" aria-live="off"></div>
+  </section>
+
+  <section class="card adv hidden" aria-labelledby="dualH">
+    <h2 id="dualH" data-i18n="dualTitle">雙語字幕合併（進階）</h2>
+    <p class="hint" data-i18n="dualHint">匯入第二份字幕（例如英文版），會按句序／時間對齊，合併成上下雙行。時間軸以第一份為準。</p>
+    <div class="row">
+      <button class="btn secondary" id="dualPickBtn" data-i18n="pickSecond">揀第二份字幕</button>
+      <input type="file" id="dualInput" accept=".srt,.vtt,.ass,.ssa,.txt" class="hidden" aria-label="second subtitle">
+      <label><input type="checkbox" id="dualByTime"> <span data-i18n="dualByTime">按最近時間對齊（唔按句序）</span></label>
+    </div>
+  </section>
+
+  <section class="card adv hidden" aria-labelledby="batchH">
+    <h2 id="batchH" data-i18n="batchTitle">批量處理（進階）</h2>
+    <p class="hint" data-i18n="batchHint">一次揀多個字幕檔，套用上面嘅輸出選擇同偏移，逐個下載。全部本機處理。</p>
+    <div class="row">
+      <button class="btn secondary" id="batchPickBtn" data-i18n="pickBatch">揀多個字幕檔</button>
+      <input type="file" id="batchInput" accept=".srt,.vtt,.ass,.ssa,.txt" multiple class="hidden" aria-label="batch files">
+      <span class="hint" id="batchInfo"></span>
+    </div>
+    <div id="batchOut"></div>
+  </section>
+
+  <section class="card adv hidden" aria-labelledby="glossH">
+    <h2 id="glossH" data-i18n="glossTitle">詞彙表（進階）</h2>
+    <p class="hint" data-i18n="glossHint">每行一條「原文=譯法」，套用時會喺第二行文字做取代（例如人名、教會術語）。只存裝置。</p>
+    <textarea id="glossBox" aria-label="glossary" placeholder="光鹽=Light &amp; Salt&#10;耶穌=Jesus"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn secondary" id="glossBtn" data-i18n="glossApply">套用詞彙表</button></div>
+  </section>
+
+  <section class="card" aria-labelledby="aiH">
+    <h2 id="aiH" data-i18n="aiTitle">英文翻譯：手動或 AI Key</h2>
+    <p class="hint" data-i18n="aiHint">無 Key 都用得：直接喺每句第二行手動填英文。想自動翻譯，先建議免費：本地 Ollama／LM Studio 完全唔上傳；雲端免費額度唔綁卡優先；付費只列可選並明示收費。Key 最多 5 個，只存你部裝置，絕不上傳我哋後端（根本無後端）；翻譯時文字會直連去你揀嘅供應商，費用由你帳戶承擔，請先確認。</p>
+    <div id="providerGuide"></div>
+    <div id="keySlots"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn secondary" id="addKeyBtn" data-i18n="addKey">＋ 加一個 Key（最多 5 個）</button>
+      <label for="targetLang" data-i18n="targetLang">翻譯去</label>
+      <select id="targetLang"><option value="English">English</option><option value="繁體中文（香港）">繁體中文</option><option value="简体中文">简体中文</option></select>
+      <button class="btn" id="translateBtn" data-i18n="translate">逐句翻譯（保留時間軸）</button>
+    </div>
+    <p class="hint" id="aiStatus" aria-live="polite"></p>
+  </section>
+
+  <section class="card adv hidden" aria-labelledby="histH">
+    <h2 id="histH" data-i18n="histTitle">歷史紀錄（進階）</h2>
+    <p class="hint" data-i18n="histHint">每次匯入／處理會自動存一個快照喺裝置，可以還原。唔會上傳。</p>
+    <div id="histOut"></div>
+  </section>
+
+  <section class="card" aria-labelledby="privH">
+    <h2 id="privH" data-i18n="privTitle">私隱</h2>
+    <p class="hint" data-i18n="privHint">字幕、影片、Key、詞彙表、歷史全部只存你部裝置。呢個單檔離線版斷網都用到（AI 翻譯除外，要連去你揀嘅供應商）。</p>
+    <button class="btn warnb" id="clearBtn" data-i18n="clearAll">一鍵清除全部本機資料</button>
+  </section>
+
+  <div class="ad" id="adSlot">
+    <p><span class="badge" data-i18n="adLabel">廣告（示範位）</span></p>
+    <p data-i18n="adText">免費版預留廣告位示範，未接真廣告。付費版無廣告。長者／SEN／專注／小朋友模式自動隱藏。</p>
+    <button class="btn secondary small" id="adClose" data-i18n="adClose">關閉廣告</button>
+  </div>
+</main>
+<footer style="max-width:1100px;margin:auto;padding:0 20px 40px;color:var(--muted)">
+  <p id="footText">字幕三語通 v1.0.0 · 本機優先 · 唔保證翻譯準確，重要內容請人工校對。</p>
+</footer>
+<script>
+/*CORE_START*/
+(function(g){
+"use strict";
+// ---------- time ----------
+function parseTime(s){
+  if(typeof s==="number")return s;
+  s=String(s).trim().replace(",",".");
+  var m=s.match(/^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?$/);
+  if(!m)return NaN;
+  var h=m[1]?+m[1]:0,mi=+m[2],se=+m[3],ms=m[4]?+((m[4]+"00").slice(0,3)):0;
+  return ((h*60+mi)*60+se)*1000+ms;
+}
+function fmtTime(ms,sep){
+  ms=Math.max(0,Math.round(ms));sep=sep||",";
+  var h=Math.floor(ms/3600000),mi=Math.floor(ms%3600000/60000),se=Math.floor(ms%60000/1000),mmm=ms%1000;
+  function p(n,l){return String(n).padStart(l||2,"0");}
+  return p(h)+":"+p(mi)+":"+p(se)+sep+p(mmm,3);
+}
+function fmtAss(ms){ms=Math.max(0,Math.round(ms/10)*10);var h=Math.floor(ms/3600000),mi=Math.floor(ms%3600000/60000),se=Math.floor(ms%60000/1000),cs=Math.floor(ms%1000/10);
+  function p(n){return String(n).padStart(2,"0");}return h+":"+p(mi)+":"+p(se)+"."+p(cs);}
+// ---------- 繁簡常用表 (繁→簡) ----------
+var T2S_PAIRS="愛爱礙碍襖袄奧奥壩坝罷罢擺摆敗败頒颁辦办幫帮綁绑榜榜謗谤剝剥報报鮑鲍輩辈備备憊惫貝贝錶表別别賓宾濱滨餅饼撥拨駁驳補补佈布參参蠶蚕殘残燦灿倉仓蒼苍測测層层產产闡阐場场償偿廠厂暢畅鈔钞車车徹彻塵尘陳陈襯衬稱称撐撑誠诚懲惩遲迟馳驰齒齿恥耻熾炽衝冲蟲虫籌筹醜丑處处觸触傳传瘡疮創创錘锤辭辞慈慈賜赐聰聪從从湊凑竄窜錯错達达帶带貸贷單单擔担膽胆彈弹當当黨党導导島岛禱祷盜盗燈灯鄧邓敵敌遞递點点墊垫電电澱淀釣钓調调諜谍疊叠訂订丟丢東东動动凍冻棟栋鬥斗讀读獨独賭赌鍛锻斷断緞缎兌兑噸吨頓顿奪夺墮堕餓饿惡恶兒儿爾尔餌饵發发髮发範范販贩飯饭訪访紡纺飛飞廢废費费紛纷墳坟奮奋憤愤糞粪豐丰風风楓枫鋒锋縫缝諷讽膚肤輻辐撫抚輔辅婦妇複复賦赋該该蓋盖幹干趕赶個个給给宮宫貢贡溝沟構构購购夠够顧顾關关觀观館馆慣惯貫贯廣广歸归龜龟規规詭诡櫃柜貴贵滾滚國国過过駭骇韓韩漢汉號号閤合鶴鹤賀贺橫横轟轰紅红鴻鸿後后壺壶護护滬沪戶户劃划畫画話话懷怀壞坏歡欢環环還还緩缓換换喚唤瘓痪黃黄謊谎揮挥輝辉匯汇會会繪绘毀毁諱讳獲获禍祸貨货擊击機机積积飢饥跡迹績绩擠挤濟济際际劑剂繼继夾夹傢家賈贾價价駕驾間间堅坚監监簡简見见艦舰劍剑漸渐踐践鑒鉴將将漿浆獎奖講讲醬酱驕骄膠胶澆浇攪搅繳缴較较階阶節节潔洁結结屆届藉借僅仅錦锦盡尽進进晉晋驚惊經经莖茎荊荆頸颈淨净競竞鏡镜糾纠舊旧劇剧據据懼惧捲卷決决絕绝軍军開开凱凯顆颗殼壳課课懇恳墾垦摳抠庫库褲裤誇夸塊块寬宽礦矿虧亏窺窥饋馈睏困擴扩闊阔臘腊蠟蜡來来賴赖蘭兰欄栏攔拦籃篮覽览懶懒爛烂勞劳樂乐淚泪類类離离裡里禮礼歷历厲厉勵励礪砺麗丽隸隶連连簾帘憐怜聯联蓮莲煉炼練练鏈链涼凉樑梁糧粮兩两諒谅輛辆遼辽療疗瞭了鄰邻鱗鳞靈灵齡龄領领劉刘樓楼盧卢蘆芦爐炉錄录陸陆驢驴鋁铝呂吕慮虑濾滤綠绿亂乱倫伦輪轮論论蘿萝鑼锣邏逻馬马瑪玛碼码螞蚂罵骂買买麥麦賣卖邁迈脈脉蠻蛮饅馒滿满貓猫貿贸麼么沒没黴霉門门們们夢梦彌弥祕秘覓觅綿绵麵面廟庙滅灭閩闽憫悯鳴鸣銘铭謬谬謀谋畝亩納纳難难腦脑惱恼鬧闹訥讷內内餒馁擬拟膩腻釀酿鳥鸟聶聂嚙啮寧宁擰拧檸柠紐纽農农濃浓瘧疟諾诺歐欧毆殴嘔呕盤盘龐庞拋抛賠赔噴喷鵬鹏篷篷騙骗飄飘頻频貧贫蘋苹憑凭潑泼頗颇樸朴鋪铺譜谱齊齐騎骑棄弃氣气訖讫牽牵鉛铅遷迁簽签謙谦錢钱潛潜淺浅譴谴塹堑槍枪牆墙薔蔷搶抢鍬锹喬乔橋桥竅窍竊窃親亲欽钦寢寝輕轻傾倾頃顷請请慶庆窮穷瓊琼趨趋驅驱軀躯區区權权勸劝卻却鵲鹊讓让擾扰繞绕熱热認认紉纫榮荣絨绒鎔镕傘伞喪丧騷骚掃扫澀涩殺杀篩筛曬晒刪删閃闪陝陕繕缮傷伤賞赏燒烧紹绍賒赊攝摄捨舍設设紳绅審审腎肾滲渗聲声繩绳勝胜聖圣師师詩诗獅狮濕湿實实識识時时蝕蚀駛驶勢势視视試试飾饰釋释壽寿獸兽書书樞枢輸输贖赎屬属術术樹树豎竖數数帥帅雙双誰谁稅税順顺說说碩硕爍烁絲丝飼饲鬆松慫怂聳耸誦诵頌颂蒐搜藪薮蘇苏訴诉肅肃綏绥隨随歲岁孫孙損损筍笋縮缩瑣琐鎖锁臺台態态貪贪攤摊癱瘫壇坛譚谭談谈嘆叹湯汤燙烫濤涛討讨騰腾體体條条調调鐵铁廳厅聽听烴烃銅铜統统頭头圖图塗涂團团頹颓蛻蜕脫脱駝驼橢椭窪洼襪袜灣湾彎弯萬万網网為为圍围違违維维偉伟偽伪緯纬衛卫謂谓溫温聞闻紋纹穩稳問问渦涡窩窝臥卧烏乌誣诬無无吳吴塢坞霧雾誤误務务婺婺戲戏習习襲袭錫锡檄檄喜喜繫系細细瞎瞎峽峡狹狭廈厦嚇吓纖纤鹹咸賢贤銜衔顯显險险現现線线憲宪獻献縣县餡馅羨羡鄉乡詳详響响項项蕭萧銷销曉晓嘯啸脅胁諧谐寫写瀉泻謝谢褻亵釁衅興兴尋寻訓训訊讯遜逊壓压鴉鸦啞哑亞亚訝讶嚴严巖岩鹽盐顏颜厭厌驗验諺谚艷艳陽阳楊杨揚扬瘍疡養养樣样謠谣藥药爺爷葉叶頁页業业謁谒壹壹醫医儀仪遺遗頤颐彝彝蟻蚁藝艺億亿憶忆義义議议譯译異异繹绎詣诣陰阴銀银飲饮隱隐癮瘾櫻樱鷹鹰應应纓缨瑩莹營营蠅蝇贏赢穎颖應应擁拥傭佣詠咏湧涌優优憂忧郵邮猶犹遊游誘诱於于餘余魚鱼娛娱漁渔禦御譽誉鬱郁預预慾欲獄狱圓圆緣缘遠远願愿約约躍跃鑰钥閱阅雲云勻匀隕陨運运韻韵醞酝雜杂災灾載载攢攒暫暂讚赞贊赞贓赃臟脏鑿凿棗枣責责澤泽賊贼贈赠紮扎軋轧閘闸詐诈齋斋債债氈毡嶄崭盞盏斬斩佔占戰战棧栈張张帳帐脹胀賬账趙赵轍辙這这針针偵侦診诊鎮镇陣阵爭争徵征掙挣睜睁鄭郑證证幀帧織织執执職职擲掷滯滞質质櫛栉摯挚製制誌志緻致鐘钟鍾钟腫肿眾众晝昼皺皱驟骤硃朱諸诸豬猪燭烛囑嘱矚瞩築筑鑄铸專专磚砖轉转賺赚莊庄裝装壯壮狀状墜坠贅赘諄谆濁浊茲兹資资漬渍蹤踪綜综總总縱纵鄒邹諏诹詛诅鑽钻纂纂罪罪學学灣湾麼么這这个個們们來来時时還还過过進进遠远運运邊边選选達达適适遲迟遺遗鄰邻醫医釋释認认識识讓让講讲謝谢證证議议譯译變变應应覺觉觀观規规視视親亲聽听讀读寫写買买賣卖開开關关問问間间聞闻閱阅隊队隨随險险難难雲云電电靈灵靜静頁页頂顶項项順顺須须頒颁頓顿領领頭头題题顏颜願愿類类顧顾顯显風风飛飞飯饭飲饮館馆馬马驗验騎骑驚惊體体髮发鬥斗魚鱼鳥鸟鹹咸麗丽麥麦黃黄點点黨党齊齐齒齿龍龙龜龟";
+// phrase-level (HK usage) 繁→簡 / 簡→繁
+var PHRASE_T2S=[["軟件","软件"],["網絡","网络"],["互聯網","互联网"],["視頻","视频"],["螢幕","屏幕"],["滑鼠","鼠标"],["列印","打印"],["檔案","文件"],["資料夾","文件夹"],["搜尋","搜索"],["質素","质量"],["短訊","短信"],["電郵","邮件"],["私隱","隐私"],["帳號","账号"],["登入","登录"],["上載","上传"],["下載","下载"],["光鹽","光盐"],["教會","教会"],["崇拜","崇拜"],["耶穌","耶稣"],["聖經","圣经"],["香港","香港"]];
+var PHRASE_S2T=[["软件","軟件"],["网络","網絡"],["互联网","互聯網"],["视频","視頻"],["屏幕","螢幕"],["鼠标","滑鼠"],["打印","列印"],["文件夹","資料夾"],["搜索","搜尋"],["质量","質素"],["短信","短訊"],["邮件","電郵"],["隐私","私隱"],["账号","帳號"],["登录","登入"],["上传","上載"],["下载","下載"],["光盐","光鹽"],["教会","教會"],["耶稣","耶穌"],["圣经","聖經"]];
+var t2s={},s2t={};
+for(var i=0;i+1<T2S_PAIRS.length;i+=2){t2s[T2S_PAIRS[i]]=T2S_PAIRS[i+1];if(!s2t[T2S_PAIRS[i+1]])s2t[T2S_PAIRS[i+1]]=T2S_PAIRS[i];}
+function convert(text,dir){
+  var phrases=dir==="t2s"?PHRASE_T2S:PHRASE_S2T,map=dir==="t2s"?t2s:s2t,out=String(text==null?"":text);
+  phrases.forEach(function(p){out=out.split(p[0]).join("\u0001"+p[1]+"\u0002");});
+  out=out.split("").map(function(ch){return map[ch]||ch;}).join("");
+  return out.replace(/[\u0001\u0002]/g,"");
+}
+// ---------- parse ----------
+function cleanText(t){return String(t||"").replace(/<[^>]+>/g,"").replace(/\{\\[^}]*\}/g,"").trim();}
+function parseSRT(text){
+  var blocks=String(text).replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").split(/\n\s*\n/),cues=[];
+  blocks.forEach(function(b){
+    var lines=b.split("\n").filter(function(l){return l.trim()!=="";});
+    var ti=lines.findIndex(function(l){return l.indexOf("-->")>=0;});
+    if(ti<0)return;
+    var parts=lines[ti].split("-->"),start=parseTime(parts[0]),end=parseTime((parts[1]||"").trim().split(/\s+/)[0]);
+    if(isNaN(start)||isNaN(end))return;
+    cues.push({start:start,end:end,text:cleanText(lines.slice(ti+1).join("\n")),text2:""});
+  });
+  return cues;
+}
+function parseVTT(text){
+  var body=String(text).replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").replace(/^WEBVTT[^\n]*\n/,"");
+  return parseSRT(body);
+}
+function parseASS(text){
+  var cues=[],lines=String(text).replace(/\r\n?/g,"\n").split("\n"),inEvents=false,fmt=null;
+  lines.forEach(function(l){
+    if(/^\[Events\]/i.test(l.trim())){inEvents=true;return;}
+    if(/^\[/.test(l.trim())&&!/^\[Events\]/i.test(l.trim()))inEvents=false;
+    if(!inEvents)return;
+    if(/^Format:/i.test(l)){fmt=l.slice(7).split(",").map(function(s){return s.trim().toLowerCase();});return;}
+    if(/^Dialogue:/i.test(l)){
+      var rest=l.slice(9),fields=[],cur="",depth=0;
+      var n=fmt?fmt.length:10;
+      for(var i=0;i<rest.length;i++){var ch=rest[i];
+        if(ch===","&&fields.length<n-1){fields.push(cur);cur="";}else cur+=ch;}
+      fields.push(cur);
+      var f=fmt||["layer","start","end","style","name","marginl","marginr","marginv","effect","text"];
+      var o={};f.forEach(function(k,idx){o[k]=(fields[idx]||"").trim();});
+      var start=parseTime(o.start),end=parseTime(o.end);
+      if(isNaN(start)||isNaN(end))return;
+      cues.push({start:start,end:end,text:cleanText((o.text||"").replace(/\\N/g,"\n").replace(/\\n/g,"\n")),text2:""});
+    }
+  });
+  return cues;
+}
+function parseTXT(text){
+  var lines=String(text).replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n").split("\n"),cues=[],t=0;
+  lines.forEach(function(l){
+    var s=l.trim();if(!s)return;
+    var m=s.match(/^\[?(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\]?\s*(.*)$/);
+    if(m&&m[2]){var st=parseTime(m[1].split(":").length===2?"0:"+m[1]:m[1]);
+      if(!isNaN(st)){cues.push({start:st,end:st+3000,text:m[2],text2:""});t=st+3500;return;}}
+    cues.push({start:t,end:t+3000,text:s,text2:""});t+=3500;
+  });
+  return cues;
+}
+function detectFormat(name,text){
+  var ext=(String(name||"").split(".").pop()||"").toLowerCase();
+  if(ext==="srt"||ext==="vtt"||ext==="ass"||ext==="ssa"||ext==="txt")return ext==="ssa"?"ass":ext;
+  var s=String(text||"").trim();
+  if(/^WEBVTT/.test(s))return "vtt";
+  if(/\[Script Info\]|\[Events\]/i.test(s))return "ass";
+  if(/-->/.test(s))return "srt";
+  return "txt";
+}
+function parse(name,text){
+  var f=detectFormat(name,text);
+  var cues=f==="srt"?parseSRT(text):f==="vtt"?parseVTT(text):f==="ass"?parseASS(text):parseTXT(text);
+  return {format:f,cues:sortCues(cues)};
+}
+function sortCues(cues){return cues.slice().sort(function(a,b){return a.start-b.start||a.end-b.end;});}
+// ---------- export ----------
+function cueLines(c,mode){
+  // mode: single | bilingual (text + text2) | second
+  if(mode==="second")return c.text2||"";
+  if(mode==="bilingual")return [c.text,c.text2].filter(function(x){return x&&x.trim();}).join("\n");
+  return c.text||"";
+}
+function toSRT(cues,mode){
+  return sortCues(cues).map(function(c,i){
+    return (i+1)+"\n"+fmtTime(c.start,",")+" --> "+fmtTime(c.end,",")+"\n"+cueLines(c,mode)+"\n";
+  }).join("\n");
+}
+function toVTT(cues,mode){
+  return "WEBVTT\n\n"+sortCues(cues).map(function(c){
+    return fmtTime(c.start,".")+" --> "+fmtTime(c.end,".")+"\n"+cueLines(c,mode)+"\n";
+  }).join("\n");
+}
+var STYLES={
+  youtube:{name:"YouTube",font:"Arial",size:20,primary:"&H00FFFFFF",back:"&H80000000",bold:0,align:2,marginV:24,preview:"1.2rem"},
+  church:{name:"教會大字",font:"Noto Sans TC",size:34,primary:"&H00FFFFFF",back:"&H80000000",bold:1,align:2,marginV:36,preview:"1.7rem"},
+  film:{name:"電影",font:"Noto Serif TC",size:22,primary:"&H00F5F5DC",back:"&H00000000",bold:0,align:2,marginV:40,preview:"1.25rem"},
+  sen:{name:"SEN 低刺激",font:"Noto Sans TC",size:26,primary:"&H00F1F5F9",back:"&H80334155",bold:0,align:2,marginV:30,preview:"1.4rem"},
+  kids:{name:"兒童大字",font:"Noto Sans TC",size:32,primary:"&H00FFF7CC",back:"&H801E3A5F",bold:1,align:2,marginV:34,preview:"1.6rem"}
+};
+function toASS(cues,mode,styleKey){
+  var st=STYLES[styleKey]||STYLES.youtube;
+  var head="[Script Info]\nTitle: Trilingual Subtitle Assistant\nScriptType: v4.00+\nPlayResX: 1280\nPlayResY: 720\n\n"+
+  "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"+
+  "Style: Default,"+st.font+","+st.size+","+st.primary+",&H000000FF,&H00000000,"+st.back+","+st.bold+",0,0,0,100,100,0,0,1,2,1,"+st.align+",24,24,"+st.marginV+",1\n\n"+
+  "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
+  var body=sortCues(cues).map(function(c){
+    return "Dialogue: 0,"+fmtAss(c.start)+","+fmtAss(c.end)+",Default,,0,0,0,,"+cueLines(c,mode).replace(/\n/g,"\\N");
+  }).join("\n");
+  return head+body+"\n";
+}
+function toTXT(cues,mode){
+  return sortCues(cues).map(function(c){return "["+fmtTime(c.start,".").slice(0,8)+"] "+cueLines(c,mode).replace(/\n/g," / ");}).join("\n")+"\n";
+}
+function exportAs(cues,fmt,mode,styleKey){
+  if(fmt==="vtt")return toVTT(cues,mode);
+  if(fmt==="ass")return toASS(cues,mode,styleKey);
+  if(fmt==="txt")return toTXT(cues,mode);
+  return toSRT(cues,mode);
+}
+// ---------- transforms ----------
+function offset(cues,ms){return cues.map(function(c){return {start:Math.max(0,c.start+ms),end:Math.max(0,c.end+ms),text:c.text,text2:c.text2};});}
+function scale(cues,factor){return cues.map(function(c){return {start:Math.round(c.start*factor),end:Math.round(c.end*factor),text:c.text,text2:c.text2};});}
+function mergeNext(cues,i){
+  if(i<0||i>=cues.length-1)return cues;
+  var out=cues.slice(),a=out[i],b=out[i+1];
+  out.splice(i,2,{start:a.start,end:Math.max(a.end,b.end),
+    text:[a.text,b.text].filter(Boolean).join("\n"),
+    text2:[a.text2,b.text2].filter(Boolean).join("\n")});
+  return out;
+}
+function splitCue(cues,i){
+  var c=cues[i];if(!c)return cues;
+  var mid=Math.round((c.start+c.end)/2);
+  function half(t){var ls=String(t||"").split("\n");
+    if(ls.length>1){var h=Math.ceil(ls.length/2);return [ls.slice(0,h).join("\n"),ls.slice(h).join("\n")];}
+    var s=String(t||""),cut=Math.ceil(s.length/2);
+    var sp=s.lastIndexOf(" ",cut);if(sp>2)cut=sp;
+    return [s.slice(0,cut).trim(),s.slice(cut).trim()];}
+  var a=half(c.text),b=half(c.text2),out=cues.slice();
+  out.splice(i,1,{start:c.start,end:mid,text:a[0],text2:b[0]},{start:mid,end:c.end,text:a[1],text2:b[1]});
+  return out;
+}
+function fixOverlaps(cues){
+  var out=sortCues(cues).map(function(c){return {start:c.start,end:Math.max(c.end,c.start+100),text:c.text,text2:c.text2};});
+  for(var i=0;i<out.length-1;i++){if(out[i].end>out[i+1].start)out[i].end=Math.max(out[i].start+100,out[i+1].start);}
+  return out;
+}
+function mergeBilingual(main,second,byTime){
+  return main.map(function(c,i){
+    var s=null;
+    if(byTime){var best=1e18;second.forEach(function(x){var d=Math.abs(x.start-c.start);if(d<best){best=d;s=x;}});
+      if(best>2000)s=null;}
+    else s=second[i]||null;
+    return {start:c.start,end:c.end,text:c.text,text2:s?s.text:""};
+  });
+}
+function applyGlossary(cues,glossText){
+  var pairs=String(glossText||"").split("\n").map(function(l){var p=l.split("=");return p.length>=2?[p[0].trim(),p.slice(1).join("=").trim()]:null;}).filter(Boolean);
+  return cues.map(function(c){var t2=c.text2||"";
+    pairs.forEach(function(p){if(p[0])t2=t2.split(p[0]).join(p[1]);});
+    return {start:c.start,end:c.end,text:c.text,text2:t2};});
+}
+// output modes: hant hans en hant-en hans-en hant-hans
+function applyOutput(cues,mode){
+  // returns {cues, exportMode}
+  var out=cues.map(function(c){return {start:c.start,end:c.end,text:c.text,text2:c.text2||""};});
+  if(mode==="hant"){out.forEach(function(c){c.text=convert(c.text,"s2t");});return {cues:out,exportMode:"single"};}
+  if(mode==="hans"){out.forEach(function(c){c.text=convert(c.text,"t2s");});return {cues:out,exportMode:"single"};}
+  if(mode==="en"){return {cues:out,exportMode:"second"};}
+  if(mode==="hant-en"){out.forEach(function(c){c.text=convert(c.text,"s2t");});return {cues:out,exportMode:"bilingual"};}
+  if(mode==="hans-en"){out.forEach(function(c){c.text=convert(c.text,"t2s");});return {cues:out,exportMode:"bilingual"};}
+  if(mode==="hant-hans"){out.forEach(function(c){var h=convert(c.text,"s2t");c.text=h;c.text2=convert(h,"t2s");});return {cues:out,exportMode:"bilingual"};}
+  return {cues:out,exportMode:"single"};
+}
+// ---------- checks ----------
+function check(cues,opts){
+  opts=opts||{};var maxChars=opts.maxChars||42,maxCps=opts.maxCps||20,minDur=opts.minDur||800;
+  var sorted=sortCues(cues),issues=[];
+  sorted.forEach(function(c,i){
+    var dur=c.end-c.start,chars=(c.text||"").replace(/\s/g,"").length;
+    if(!c.text||!c.text.trim())issues.push({i:i,type:"empty"});
+    if(dur<=0)issues.push({i:i,type:"badtime"});
+    else if(dur<minDur)issues.push({i:i,type:"short",dur:dur});
+    (c.text||"").split("\n").forEach(function(l){if(l.length>maxChars)issues.push({i:i,type:"longline",len:l.length});});
+    if(dur>0&&chars/(dur/1000)>maxCps)issues.push({i:i,type:"fast",cps:Math.round(chars/(dur/1000)*10)/10});
+    if(i<sorted.length-1&&c.end>sorted[i+1].start)issues.push({i:i,type:"overlap",by:c.end-sorted[i+1].start});
+  });
+  return issues;
+}
+g.SubCore={parseTime:parseTime,fmtTime:fmtTime,fmtAss:fmtAss,convert:convert,parse:parse,detectFormat:detectFormat,
+parseSRT:parseSRT,parseVTT:parseVTT,parseASS:parseASS,parseTXT:parseTXT,sortCues:sortCues,
+toSRT:toSRT,toVTT:toVTT,toASS:toASS,toTXT:toTXT,exportAs:exportAs,STYLES:STYLES,
+offset:offset,scale:scale,mergeNext:mergeNext,splitCue:splitCue,fixOverlaps:fixOverlaps,
+mergeBilingual:mergeBilingual,applyGlossary:applyGlossary,applyOutput:applyOutput,check:check};
+})(typeof window!=="undefined"?window:globalThis);
+/*CORE_END*/
+</script>
+<script>
+(function(){
+"use strict";
+var C=window.SubCore,$=function(id){return document.getElementById(id);};
+var I18N={
+"zh-Hant":{tagline:"繁體／簡體／英文三語字幕，一部裝置搞掂。全部本機處理，唔上傳。",lang:"語言",mode:"模式",modeSimple:"一般模式",modeAdv:"進階模式",audience:"使用者",audGeneral:"一般",audElder:"長者",audSen:"SEN／專注",audChild:"小朋友（家長陪同）",hc:"高對比",rm:"減少動畫",
+step1:"匯入字幕",step1hint:"支援 SRT／VTT／ASS／TXT。拖入檔案、撳掣揀檔，或者貼上文字。檔案只留喺你部裝置。",dropHere:"將字幕檔拖到呢度",pickFile:"揀字幕檔",sample:"載入範例",pasteTitle:"或者貼上字幕文字",pasteLoad:"載入貼上內容",
+step2:"揀輸出",step2hint:"繁簡互轉喺本機即刻做，唔使網絡。英文翻譯要自己填，或者用你自己嘅 AI Key（見下面）。無 Key 唔會扮有機器翻譯。",outHant:"繁體中文",outHans:"簡體中文",outEn:"English",outHantEn:"繁體＋英文",outHansEn:"簡體＋英文",outHantHans:"繁體＋簡體",apply:"一鍵處理",
+step3:"預覽、修正、下載",fmt:"格式",styleTpl:"樣式範本",download:"下載字幕",copy:"複製",check:"檢查字幕",addCue:"＋ 加一句",
+timeTitle:"時間軸修正",timeHint:"字幕早咗／遲咗就整體偏移；影片變速就用倍速。每句亦可以直接改時間。",offset:"整體偏移（毫秒，正數延後）",applyOffset:"套用偏移",speed:"倍速（例如 1.04）",applySpeed:"套用倍速",sortFix:"排序＋修重疊",
+videoTitle:"影片預覽同步",videoHint:"揀你部裝置嘅影片預覽，影片唔會上傳。播放時會高亮而家嗰句；撳一句可以跳去嗰個時間。",pickVideo:"揀本機影片",
+dualTitle:"雙語字幕合併（進階）",dualHint:"匯入第二份字幕（例如英文版），會按句序／時間對齊，合併成上下雙行。時間軸以第一份為準。",pickSecond:"揀第二份字幕",dualByTime:"按最近時間對齊（唔按句序）",
+batchTitle:"批量處理（進階）",batchHint:"一次揀多個字幕檔，套用上面嘅輸出選擇同偏移，逐個下載。全部本機處理。",pickBatch:"揀多個字幕檔",
+glossTitle:"詞彙表（進階）",glossHint:"每行一條「原文=譯法」，套用時會喺第二行文字做取代（例如人名、教會術語）。只存裝置。",glossApply:"套用詞彙表",
+aiTitle:"英文翻譯：手動或 AI Key",aiHint:"無 Key 都用得：直接喺每句第二行手動填英文。想自動翻譯，先建議免費：本地 Ollama／LM Studio 完全唔上傳；雲端免費額度唔綁卡優先；付費只列可選並明示收費。Key 最多 5 個，只存你部裝置，絕不上傳我哋後端（根本無後端）；翻譯時文字會直連去你揀嘅供應商，費用由你帳戶承擔，請先確認。",
+addKey:"＋ 加一個 Key（最多 5 個）",targetLang:"翻譯去",translate:"逐句翻譯（保留時間軸）",
+histTitle:"歷史紀錄（進階）",histHint:"每次匯入／處理會自動存一個快照喺裝置，可以還原。唔會上傳。",
+privTitle:"私隱",privHint:"字幕、影片、Key、詞彙表、歷史全部只存你部裝置。呢個單檔離線版斷網都用到（AI 翻譯除外，要連去你揀嘅供應商）。",clearAll:"一鍵清除全部本機資料",
+adLabel:"廣告（示範位）",adText:"免費版預留廣告位示範，未接真廣告。付費版無廣告。長者／SEN／專注／小朋友模式自動隱藏。",adClose:"關閉廣告",
+ready:"準備好。匯入字幕或者載入範例開始。",loaded:"已載入",cuesUnit:"句",noCues:"未有字幕，請先匯入。",parseFail:"讀唔到字幕內容，請檢查格式（SRT／VTT／ASS／TXT）。",
+applied:"已處理。檢查下面預覽，啱就下載。",needEn:"英文行未填：請手動填第二行，或者用下面 AI Key 翻譯。唔會扮有機器翻譯。",
+downloaded:"已下載。",copied:"已複製到剪貼簿。",checkOk:"檢查通過：無重疊、無過長、閱讀速度正常。",checkFound:"發現以下問題，撳可以跳去嗰句：",
+iss_overlap:"同下一句重疊",iss_longline:"一行太長",iss_fast:"閱讀太快（每秒字數高）",iss_short:"顯示時間太短",iss_empty:"空句",iss_badtime:"時間唔正確",
+mergeNext:"合併下一句",split:"分割",del:"刪除",seek:"跳去播放",line1:"第一行",line2:"第二行（英文／譯文，可手動填）",
+offsetDone:"已套用偏移。",speedDone:"已套用倍速。",sortDone:"已排序並修正重疊。",dualDone:"雙語合併完成。",glossDone:"詞彙表已套用。",
+batchDone:"批量完成，逐個撳下載。",histRestore:"還原",histEmpty:"未有歷史紀錄。",cleared:"已清除全部本機資料。",
+provider:"供應商",apiKey:"API Key（本地供應商可留空）",baseUrl:"Base URL",model:"模型",rememberKey:"記住喺呢部裝置（唔勾就只存今次）",testConn:"測試連線",removeKey:"移除",
+freeLocal:"免費・完全本機唔上傳",freeCloud:"免費額度・唔綁卡優先",paidOpt:"付費可選・費用自付",
+guideLocal:"安裝 Ollama 或 LM Studio → 下載一個模型 → 開啟本機服務 → 返嚟撳測試連線。文字唔會離開你部裝置。",
+guideGroq:"去 console.groq.com 免費註冊（唔使綁卡）→ API Keys → 建立 Key → 貼返嚟。免費額度用完會停，唔會自動收費。",
+guideOR:"去 openrouter.ai 註冊 → Keys → 建立 Key → 揀有 :free 嘅模型。唔綁卡都用到免費模型。",
+guidePaid:"付費供應商會按用量收費，費用由你帳戶承擔。先睇清楚價錢先用。",
+noKey:"未有可用 Key：請加一個免費／本地供應商，或者手動填英文。",translating:"翻譯緊…",translateDone:"翻譯完成，請逐句校對。",translateFail:"翻譯失敗：",
+connOk:"連線成功。",connFail:"連線失敗：",confirmSend:"翻譯會將字幕文字直連送去你揀嘅供應商（本地供應商除外），費用由你帳戶承擔。繼續？",
+videoLoaded:"影片已載入（本機預覽，唔上傳）。",childNote:"小朋友模式：請家長／教師陪同使用，AI Key 同廣告已隱藏。",
+foot:"字幕三語通 v1.0.0 · 本機優先 · 唔保證翻譯準確，重要內容請人工校對。"},
+"zh-Hans":{tagline:"繁体／简体／英文三语字幕，一部设备搞定。全部本机处理，不上传。",lang:"语言",mode:"模式",modeSimple:"一般模式",modeAdv:"进阶模式",audience:"使用者",audGeneral:"一般",audElder:"长者",audSen:"SEN／专注",audChild:"小朋友（家长陪同）",hc:"高对比",rm:"减少动画",
+step1:"导入字幕",step1hint:"支持 SRT／VTT／ASS／TXT。拖入文件、点按钮选文件，或贴上文字。文件只留在你的设备。",dropHere:"将字幕文件拖到这里",pickFile:"选字幕文件",sample:"载入范例",pasteTitle:"或贴上字幕文字",pasteLoad:"载入贴上内容",
+step2:"选输出",step2hint:"繁简互转在本机即刻做，不用网络。英文翻译要自己填，或用你自己的 AI Key（见下面）。无 Key 不会假装有机器翻译。",outHant:"繁体中文",outHans:"简体中文",outEn:"English",outHantEn:"繁体＋英文",outHansEn:"简体＋英文",outHantHans:"繁体＋简体",apply:"一键处理",
+step3:"预览、修正、下载",fmt:"格式",styleTpl:"样式范本",download:"下载字幕",copy:"复制",check:"检查字幕",addCue:"＋ 加一句",
+timeTitle:"时间轴修正",timeHint:"字幕早了／迟了就整体偏移；影片变速就用倍速。每句也可以直接改时间。",offset:"整体偏移（毫秒，正数延后）",applyOffset:"套用偏移",speed:"倍速（例如 1.04）",applySpeed:"套用倍速",sortFix:"排序＋修重叠",
+videoTitle:"影片预览同步",videoHint:"选你设备的影片预览，影片不会上传。播放时会高亮当前句；点一句可以跳到那个时间。",pickVideo:"选本机影片",
+dualTitle:"双语字幕合并（进阶）",dualHint:"导入第二份字幕（例如英文版），会按句序／时间对齐，合并成上下双行。时间轴以第一份为准。",pickSecond:"选第二份字幕",dualByTime:"按最近时间对齐（不按句序）",
+batchTitle:"批量处理（进阶）",batchHint:"一次选多个字幕文件，套用上面的输出选择和偏移，逐个下载。全部本机处理。",pickBatch:"选多个字幕文件",
+glossTitle:"词汇表（进阶）",glossHint:"每行一条「原文=译法」，套用时会在第二行文字做取代（例如人名、教会术语）。只存设备。",glossApply:"套用词汇表",
+aiTitle:"英文翻译：手动或 AI Key",aiHint:"无 Key 也能用：直接在每句第二行手动填英文。想自动翻译，先建议免费：本地 Ollama／LM Studio 完全不上传；云端免费额度不绑卡优先；付费只列可选并明示收费。Key 最多 5 个，只存你的设备，绝不上传我们后端（根本无后端）；翻译时文字会直连去你选的供应商，费用由你账户承担，请先确认。",
+addKey:"＋ 加一个 Key（最多 5 个）",targetLang:"翻译去",translate:"逐句翻译（保留时间轴）",
+histTitle:"历史纪录（进阶）",histHint:"每次导入／处理会自动存一个快照在设备，可以还原。不会上传。",
+privTitle:"隐私",privHint:"字幕、影片、Key、词汇表、历史全部只存你的设备。这个单档离线版断网也能用（AI 翻译除外，要连去你选的供应商）。",clearAll:"一键清除全部本机资料",
+adLabel:"广告（示范位）",adText:"免费版预留广告位示范，未接真广告。付费版无广告。长者／SEN／专注／小朋友模式自动隐藏。",adClose:"关闭广告",
+ready:"准备好。导入字幕或载入范例开始。",loaded:"已载入",cuesUnit:"句",noCues:"未有字幕，请先导入。",parseFail:"读不到字幕内容，请检查格式（SRT／VTT／ASS／TXT）。",
+applied:"已处理。检查下面预览，合适就下载。",needEn:"英文行未填：请手动填第二行，或用下面 AI Key 翻译。不会假装有机器翻译。",
+downloaded:"已下载。",copied:"已复制到剪贴板。",checkOk:"检查通过：无重叠、无过长、阅读速度正常。",checkFound:"发现以下问题，点可以跳去那句：",
+iss_overlap:"与下一句重叠",iss_longline:"一行太长",iss_fast:"阅读太快（每秒字数高）",iss_short:"显示时间太短",iss_empty:"空句",iss_badtime:"时间不正确",
+mergeNext:"合并下一句",split:"分割",del:"删除",seek:"跳去播放",line1:"第一行",line2:"第二行（英文／译文，可手动填）",
+offsetDone:"已套用偏移。",speedDone:"已套用倍速。",sortDone:"已排序并修正重叠。",dualDone:"双语合并完成。",glossDone:"词汇表已套用。",
+batchDone:"批量完成，逐个点下载。",histRestore:"还原",histEmpty:"未有历史纪录。",cleared:"已清除全部本机资料。",
+provider:"供应商",apiKey:"API Key（本地供应商可留空）",baseUrl:"Base URL",model:"模型",rememberKey:"记住在这部设备（不勾只存这次）",testConn:"测试连线",removeKey:"移除",
+freeLocal:"免费・完全本机不上传",freeCloud:"免费额度・不绑卡优先",paidOpt:"付费可选・费用自付",
+guideLocal:"安装 Ollama 或 LM Studio → 下载一个模型 → 开启本机服务 → 回来点测试连线。文字不会离开你的设备。",
+guideGroq:"去 console.groq.com 免费注册（不用绑卡）→ API Keys → 建立 Key → 贴回来。免费额度用完会停，不会自动收费。",
+guideOR:"去 openrouter.ai 注册 → Keys → 建立 Key → 选有 :free 的模型。不绑卡也能用免费模型。",
+guidePaid:"付费供应商会按用量收费，费用由你账户承担。先看清楚价钱才用。",
+noKey:"未有可用 Key：请加一个免费／本地供应商，或手动填英文。",translating:"翻译中…",translateDone:"翻译完成，请逐句校对。",translateFail:"翻译失败：",
+connOk:"连线成功。",connFail:"连线失败：",confirmSend:"翻译会将字幕文字直连送去你选的供应商（本地供应商除外），费用由你账户承担。继续？",
+videoLoaded:"影片已载入（本机预览，不上传）。",childNote:"小朋友模式：请家长／教师陪同使用，AI Key 和广告已隐藏。",
+foot:"字幕三语通 v1.0.0 · 本机优先 · 不保证翻译准确，重要内容请人工校对。"},
+"en":{tagline:"Traditional / Simplified / English subtitles, all on your device. Nothing is uploaded.",lang:"Language",mode:"Mode",modeSimple:"Simple",modeAdv:"Advanced",audience:"User",audGeneral:"General",audElder:"Elder",audSen:"SEN / Focus",audChild:"Child (with adult)",hc:"High contrast",rm:"Reduce motion",
+step1:"Import subtitles",step1hint:"SRT / VTT / ASS / TXT supported. Drop a file, pick one, or paste text. Files stay on your device.",dropHere:"Drop subtitle file here",pickFile:"Pick subtitle file",sample:"Load sample",pasteTitle:"Or paste subtitle text",pasteLoad:"Load pasted text",
+step2:"Choose output",step2hint:"Traditional/Simplified conversion runs locally, no network. English needs manual entry or your own AI key (below). Without a key we never fake machine translation.",outHant:"Traditional Chinese",outHans:"Simplified Chinese",outEn:"English",outHantEn:"Traditional + English",outHansEn:"Simplified + English",outHantHans:"Traditional + Simplified",apply:"Process",
+step3:"Preview, fix, download",fmt:"Format",styleTpl:"Style template",download:"Download",copy:"Copy",check:"Check subtitles",addCue:"＋ Add cue",
+timeTitle:"Timeline fix",timeHint:"Shift everything if subtitles are early/late; scale for speed changes. Each cue time is editable.",offset:"Global offset (ms, + = later)",applyOffset:"Apply offset",speed:"Speed factor (e.g. 1.04)",applySpeed:"Apply speed",sortFix:"Sort + fix overlaps",
+videoTitle:"Video preview sync",videoHint:"Pick a local video to preview; it is never uploaded. The current cue highlights; click a cue to seek.",pickVideo:"Pick local video",
+dualTitle:"Bilingual merge (advanced)",dualHint:"Import a second subtitle file (e.g. English); aligned by order or time into two lines. Timing follows the first file.",pickSecond:"Pick second file",dualByTime:"Align by nearest time (not order)",
+batchTitle:"Batch (advanced)",batchHint:"Pick multiple subtitle files, apply the output choice and offset above, download each. All local.",pickBatch:"Pick multiple files",
+glossTitle:"Glossary (advanced)",glossHint:"One “source=translation” per line; applied to second lines (names, church terms). Stored on device only.",glossApply:"Apply glossary",
+aiTitle:"English: manual or AI key",aiHint:"Works without a key: type English in each second line. For auto-translation, free first: local Ollama / LM Studio never uploads; cloud free tiers without a card next; paid options are labelled. Up to 5 keys, stored only on your device, never sent to our backend (there is none). Text goes directly to your chosen provider at your account's cost — please confirm first.",
+addKey:"＋ Add key (max 5)",targetLang:"Translate to",translate:"Translate cues (keep timing)",
+histTitle:"History (advanced)",histHint:"Snapshots are saved on your device on import/process and can be restored. Never uploaded.",
+privTitle:"Privacy",privHint:"Subtitles, video, keys, glossary and history stay on your device. This single-file version works offline (except AI translation, which connects to your provider).",clearAll:"Clear all local data",
+adLabel:"Ad (demo slot)",adText:"Demo ad slot for the free version; no real ads connected. Paid version has no ads. Hidden for elder/SEN/focus/child modes.",adClose:"Close ad",
+ready:"Ready. Import subtitles or load the sample.",loaded:"Loaded",cuesUnit:"cues",noCues:"No subtitles yet — import first.",parseFail:"Could not read subtitles. Check the format (SRT / VTT / ASS / TXT).",
+applied:"Processed. Review below, then download.",needEn:"English lines are empty: fill second lines manually or translate with an AI key below. We do not fake machine translation.",
+downloaded:"Downloaded.",copied:"Copied to clipboard.",checkOk:"Check passed: no overlaps, no over-long lines, reading speed OK.",checkFound:"Issues found — click to jump to the cue:",
+iss_overlap:"overlaps next cue",iss_longline:"line too long",iss_fast:"reading too fast (high chars/sec)",iss_short:"shown too briefly",iss_empty:"empty cue",iss_badtime:"invalid timing",
+mergeNext:"Merge next",split:"Split",del:"Delete",seek:"Seek",line1:"Line 1",line2:"Line 2 (English / translation, editable)",
+offsetDone:"Offset applied.",speedDone:"Speed applied.",sortDone:"Sorted and overlaps fixed.",dualDone:"Bilingual merge done.",glossDone:"Glossary applied.",
+batchDone:"Batch done — download each file.",histRestore:"Restore",histEmpty:"No history yet.",cleared:"All local data cleared.",
+provider:"Provider",apiKey:"API key (blank for local)",baseUrl:"Base URL",model:"Model",rememberKey:"Remember on this device (else this session only)",testConn:"Test connection",removeKey:"Remove",
+freeLocal:"Free · fully local, no upload",freeCloud:"Free tier · no card first",paidOpt:"Paid optional · your cost",
+guideLocal:"Install Ollama or LM Studio → download a model → start the local server → test the connection here. Text never leaves your device.",
+guideGroq:"Register free at console.groq.com (no card) → API Keys → create a key → paste it here. Free quota stops, never auto-charges.",
+guideOR:"Register at openrouter.ai → Keys → create a key → pick a :free model. Free models work without a card.",
+guidePaid:"Paid providers charge by usage to your account. Check pricing first.",
+noKey:"No usable key: add a free/local provider, or type English manually.",translating:"Translating…",translateDone:"Translation done — please proofread each cue.",translateFail:"Translation failed: ",
+connOk:"Connection OK.",connFail:"Connection failed: ",confirmSend:"Translation sends subtitle text directly to your chosen provider (except local ones) at your account's cost. Continue?",
+videoLoaded:"Video loaded (local preview, not uploaded).",childNote:"Child mode: please use with a parent/teacher. AI keys and ads are hidden.",
+foot:"Trilingual Subtitle Assistant v1.0.0 · Local-first · Translation accuracy not guaranteed; proofread important content."}
+};
+var PROVIDERS=[
+ {id:"ollama",name:"Ollama（本地）",kind:"freeLocal",guide:"guideLocal",base:"http://localhost:11434/v1",model:"qwen2.5:7b",local:true},
+ {id:"lmstudio",name:"LM Studio（本地）",kind:"freeLocal",guide:"guideLocal",base:"http://localhost:1234/v1",model:"local-model",local:true},
+ {id:"groq",name:"Groq",kind:"freeCloud",guide:"guideGroq",base:"https://api.groq.com/openai/v1",model:"llama-3.3-70b-versatile"},
+ {id:"openrouter",name:"OpenRouter（:free 模型）",kind:"freeCloud",guide:"guideOR",base:"https://openrouter.ai/api/v1",model:"meta-llama/llama-3.3-70b-instruct:free"},
+ {id:"custom",name:"自訂 OpenAI 相容 / Custom",kind:"paidOpt",guide:"guidePaid",base:"",model:""}
+];
+var SAMPLE="1\n00:00:01,000 --> 00:00:04,000\n你好，歡迎收睇光鹽智能集團嘅短片。\n\n2\n00:00:04,500 --> 00:00:08,000\n今日我哋一齊學習點樣用字幕三語通。\n\n3\n00:00:08,500 --> 00:00:12,000\n繁體、簡體、英文，一次過搞掂。\n";
+var state={lang:localStorage.getItem("tsa-lang")||"zh-Hant",cues:[],fileName:"subtitle",out:"hant",exportMode:"single",font:1,keys:[]};
+function t(k){return (I18N[state.lang]&&I18N[state.lang][k])||I18N["zh-Hant"][k]||k;}
+function setStatus(msg,err){var s=$("status");s.textContent=msg;s.className="status"+(err?" err":"");}
+function saveHist(label){
+  try{var h=JSON.parse(localStorage.getItem("tsa-history")||"[]");
+  h.unshift({label:label,time:new Date().toISOString(),cues:state.cues});h=h.slice(0,10);
+  localStorage.setItem("tsa-history",JSON.stringify(h));renderHist();}catch(e){}
+}
+function renderHist(){
+  var h=[];try{h=JSON.parse(localStorage.getItem("tsa-history")||"[]");}catch(e){}
+  var box=$("histOut");box.innerHTML="";
+  if(!h.length){box.innerHTML="<p class='hint'>"+t("histEmpty")+"</p>";return;}
+  h.forEach(function(item,idx){
+    var row=document.createElement("div");row.className="row";row.style.marginBottom="8px";
+    row.innerHTML="<span>"+item.time.slice(0,19).replace("T"," ")+" · "+item.label+" · "+item.cues.length+" "+t("cuesUnit")+"</span>";
+    var b=document.createElement("button");b.className="btn secondary small";b.textContent=t("histRestore");
+    b.onclick=function(){state.cues=JSON.parse(JSON.stringify(item.cues));renderCues();setStatus(t("loaded")+" "+state.cues.length+" "+t("cuesUnit"));};
+    row.appendChild(b);box.appendChild(row);
+  });
+}
+function renderCues(){
+  var list=$("cueList");list.innerHTML="";
+  state.cues.forEach(function(c,i){
+    var d=document.createElement("div");d.className="cue";d.id="cue-"+i;
+    var times=document.createElement("div");times.className="times";
+    times.innerHTML="<span class='idx'>#"+(i+1)+"</span>";
+    var si=document.createElement("input");si.value=C.fmtTime(c.start,",");si.setAttribute("aria-label","start "+(i+1));
+    var ei=document.createElement("input");ei.value=C.fmtTime(c.end,",");ei.setAttribute("aria-label","end "+(i+1));
+    si.onchange=function(){var v=C.parseTime(si.value);if(!isNaN(v)){state.cues[i].start=v;}};
+    ei.onchange=function(){var v=C.parseTime(ei.value);if(!isNaN(v)){state.cues[i].end=v;}};
+    times.appendChild(si);times.appendChild(document.createTextNode("→"));times.appendChild(ei);
+    [["seek",function(){var v=$("videoEl");if(v.src){v.currentTime=c.start/1000;v.play();}}],
+     ["mergeNext",function(){state.cues=C.mergeNext(state.cues,i);renderCues();}],
+     ["split",function(){state.cues=C.splitCue(state.cues,i);renderCues();}],
+     ["del",function(){state.cues.splice(i,1);renderCues();}]].forEach(function(pair){
+      var b=document.createElement("button");b.className="btn secondary small";b.textContent=t(pair[0]);b.onclick=pair[1];times.appendChild(b);});
+    d.appendChild(times);
+    var ta=document.createElement("textarea");ta.value=c.text;ta.setAttribute("aria-label",t("line1")+" "+(i+1));
+    ta.oninput=function(){state.cues[i].text=ta.value;};
+    var tb=document.createElement("textarea");tb.value=c.text2||"";tb.placeholder=t("line2");tb.setAttribute("aria-label",t("line2")+" "+(i+1));
+    tb.oninput=function(){state.cues[i].text2=tb.value;};
+    d.appendChild(ta);d.appendChild(tb);list.appendChild(d);
+  });
+  $("fileInfo").textContent=state.cues.length?state.fileName+" · "+state.cues.length+" "+t("cuesUnit"):"";
+}
+function loadText(name,text){
+  var r=C.parse(name,text);
+  if(!r.cues.length){setStatus(t("parseFail"),true);return false;}
+  state.cues=r.cues;state.fileName=(name||"subtitle").replace(/\.[^.]+$/,"");
+  renderCues();saveHist(state.fileName+" ("+r.format.toUpperCase()+")");
+  setStatus(t("loaded")+" "+r.cues.length+" "+t("cuesUnit")+" · "+r.format.toUpperCase());
+  return true;
+}
+function readFile(file,cb){
+  var reader=new FileReader();
+  reader.onload=function(){cb(file.name,String(reader.result||""));};
+  reader.readAsText(file,"UTF-8");
+}
+function download(name,content){
+  var blob=new Blob(["\uFEFF"+content],{type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function currentExport(){
+  var fmt=$("fmtSel").value;
+  return {fmt:fmt,content:C.exportAs(state.cues,fmt,state.exportMode,$("styleSel").value)};
+}
+// ---- i18n apply ----
+function applyLang(){
+  document.documentElement.lang=state.lang;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){el.textContent=t(el.getAttribute("data-i18n"));});
+  $("footText").textContent=t("foot");
+  localStorage.setItem("tsa-lang",state.lang);
+  renderCues();renderKeys();renderHist();renderGuide();
+}
+function renderGuide(){
+  var g=$("providerGuide");g.innerHTML="";
+  PROVIDERS.forEach(function(p){
+    var d=document.createElement("details");
+    d.innerHTML="<summary>"+p.name+" <span class='badge ok'>"+t(p.kind)+"</span></summary><p class='hint'>"+t(p.guide)+"</p>";
+    g.appendChild(d);
+  });
+}
+// ---- keys ----
+function persistKeys(){
+  var remember=state.keys.filter(function(k){return k.remember;}).map(function(k){return {provider:k.provider,key:k.key,base:k.base,model:k.model,remember:true};});
+  localStorage.setItem("tsa-keys",JSON.stringify(remember));
+  sessionStorage.setItem("tsa-keys-session",JSON.stringify(state.keys));
+}
+function loadKeys(){
+  try{state.keys=JSON.parse(sessionStorage.getItem("tsa-keys-session")||"null")||JSON.parse(localStorage.getItem("tsa-keys")||"[]");}catch(e){state.keys=[];}
+  if(!state.keys.length)state.keys=[{provider:"ollama",key:"",base:PROVIDERS[0].base,model:PROVIDERS[0].model,remember:false}];
+}
+function renderKeys(){
+  var box=$("keySlots");box.innerHTML="";
+  state.keys.forEach(function(k,idx){
+    var card=document.createElement("details");card.open=idx===0;
+    var prov=PROVIDERS.find(function(p){return p.id===k.provider;})||PROVIDERS[0];
+    card.innerHTML="<summary>Key "+(idx+1)+" · "+prov.name+" <span class='badge ok'>"+t(prov.kind)+"</span></summary>";
+    var body=document.createElement("div");body.className="row";body.style.marginTop="10px";
+    var sel=document.createElement("select");sel.setAttribute("aria-label",t("provider"));
+    PROVIDERS.forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.name+"（"+t(p.kind)+"）";if(p.id===k.provider)o.selected=true;sel.appendChild(o);});
+    sel.onchange=function(){var p=PROVIDERS.find(function(x){return x.id===sel.value;});k.provider=p.id;k.base=p.base;k.model=p.model;persistKeys();renderKeys();};
+    var keyIn=document.createElement("input");keyIn.type="password";keyIn.value=k.key||"";keyIn.placeholder=t("apiKey");keyIn.setAttribute("aria-label",t("apiKey"));keyIn.style.minWidth="220px";
+    keyIn.oninput=function(){k.key=keyIn.value;persistKeys();};
+    var baseIn=document.createElement("input");baseIn.type="text";baseIn.value=k.base||"";baseIn.placeholder=t("baseUrl");baseIn.setAttribute("aria-label",t("baseUrl"));baseIn.style.minWidth="240px";
+    baseIn.oninput=function(){k.base=baseIn.value;persistKeys();};
+    var modelIn=document.createElement("input");modelIn.type="text";modelIn.value=k.model||"";modelIn.placeholder=t("model");modelIn.setAttribute("aria-label",t("model"));
+    modelIn.oninput=function(){k.model=modelIn.value;persistKeys();};
+    var rem=document.createElement("label");var remCb=document.createElement("input");remCb.type="checkbox";remCb.checked=!!k.remember;
+    remCb.onchange=function(){k.remember=remCb.checked;persistKeys();};
+    rem.appendChild(remCb);rem.appendChild(document.createTextNode(" "+t("rememberKey")));
+    var test=document.createElement("button");test.className="btn secondary small";test.textContent=t("testConn");
+    test.onclick=function(){testConn(k);};
+    var rm=document.createElement("button");rm.className="btn secondary small";rm.textContent=t("removeKey");
+    rm.onclick=function(){state.keys.splice(idx,1);persistKeys();renderKeys();};
+    [sel,keyIn,baseIn,modelIn,rem,test,rm].forEach(function(el){body.appendChild(el);});
+    card.appendChild(body);box.appendChild(card);
+  });
+  $("addKeyBtn").disabled=state.keys.length>=5;
+}
+function usableKey(){
+  return state.keys.find(function(k){var p=PROVIDERS.find(function(x){return x.id===k.provider;});
+    return k.base&&k.model&&(p.local||k.key);})||null;
+}
+function chat(k,messages){
+  var headers={"Content-Type":"application/json"};
+  if(k.key)headers["Authorization"]="Bearer "+k.key;
+  return fetch(k.base.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:headers,
+    body:JSON.stringify({model:k.model,messages:messages,temperature:0.2})})
+    .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+    .then(function(j){return j.choices[0].message.content;});
+}
+function testConn(k){
+  $("aiStatus").textContent="…";
+  chat(k,[{role:"user",content:"Reply with OK only."}])
+    .then(function(){ $("aiStatus").textContent=t("connOk");})
+    .catch(function(e){$("aiStatus").textContent=t("connFail")+e.message;});
+}
+function translateAll(){
+  if(!state.cues.length){setStatus(t("noCues"),true);return;}
+  var k=usableKey();
+  if(!k){$("aiStatus").textContent=t("noKey");return;}
+  var p=PROVIDERS.find(function(x){return x.id===k.provider;});
+  if(!p.local&&!confirm(t("confirmSend")))return;
+  var target=$("targetLang").value,idx=0;
+  $("aiStatus").textContent=t("translating");
+  function next(){
+    if(idx>=state.cues.length){renderCues();saveHist("translate");$("aiStatus").textContent=t("translateDone");return;}
+    var batch=state.cues.slice(idx,idx+10);
+    var payload=batch.map(function(c,i){return (i+1)+". "+c.text.replace(/\n/g," ");}).join("\n");
+    chat(k,[{role:"system",content:"You translate subtitles. Reply ONLY with numbered lines, same count and order, no explanations."},
+            {role:"user",content:"Translate each line to "+target+":\n"+payload}])
+    .then(function(out){
+      var lines=out.split("\n").map(function(l){return l.replace(/^\s*\d+[.、)]\s*/,"").trim();}).filter(Boolean);
+      batch.forEach(function(c,i){if(lines[i])c.text2=lines[i];});
+      idx+=10;$("aiStatus").textContent=t("translating")+" "+Math.min(idx,state.cues.length)+"/"+state.cues.length;
+      next();
+    }).catch(function(e){$("aiStatus").textContent=t("translateFail")+e.message;});
+  }
+  next();
+}
+// ---- events ----
+function init(){
+  loadKeys();
+  var styleSel=$("styleSel");
+  Object.keys(C.STYLES).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=C.STYLES[k].name;styleSel.appendChild(o);});
+  styleSel.onchange=function(){$("captionOverlay").style.fontSize=C.STYLES[styleSel.value].preview;};
+  $("langSel").value=state.lang;
+  $("langSel").onchange=function(){state.lang=this.value;applyLang();setStatus(t("ready"));};
+  $("modeSel").onchange=function(){
+    var adv=this.value==="advanced";
+    document.querySelectorAll(".adv").forEach(function(el){el.classList.toggle("hidden",!adv);});
+    localStorage.setItem("tsa-mode",this.value);
+  };
+  if(localStorage.getItem("tsa-mode")==="advanced"){$("modeSel").value="advanced";$("modeSel").onchange();}
+  $("audSel").onchange=function(){
+    var v=this.value;
+    $("adSlot").classList.toggle("hidden",v!=="general");
+    if(v==="elder"){document.documentElement.style.setProperty("--fs","22px");}
+    else if(v==="sen"){document.body.classList.add("rm");$("rmBtn").setAttribute("aria-pressed","true");document.documentElement.style.setProperty("--fs","19px");}
+    else if(v==="child"){document.documentElement.style.setProperty("--fs","20px");setStatus(t("childNote"));}
+    else document.documentElement.style.setProperty("--fs","18px");
+    document.querySelector('[aria-labelledby="aiH"]').classList.toggle("hidden",v==="child");
+  };
+  $("fontBtn").onclick=function(){state.font=(state.font+1)%3;document.documentElement.style.setProperty("--fs",["18px","21px","25px"][state.font]);$("fontBtn").textContent=["A","A+","A++"][state.font];};
+  $("hcBtn").onclick=function(){var on=document.body.classList.toggle("hc");this.setAttribute("aria-pressed",on);};
+  $("rmBtn").onclick=function(){var on=document.body.classList.toggle("rm");this.setAttribute("aria-pressed",on);};
+  $("adClose").onclick=function(){$("adSlot").classList.add("hidden");};
+  // import
+  $("pickBtn").onclick=function(){$("fileInput").click();};
+  $("fileInput").onchange=function(){if(this.files[0])readFile(this.files[0],loadText);};
+  $("sampleBtn").onclick=function(){loadText("sample.srt",SAMPLE);};
+  $("pasteBtn").onclick=function(){loadText("pasted.srt",$("pasteBox").value);};
+  var dz=$("dropZone");
+  ["dragover","dragenter"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("over");});});
+  ["dragleave","drop"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("over");});});
+  dz.addEventListener("drop",function(e){var f=e.dataTransfer.files[0];if(f)readFile(f,loadText);});
+  dz.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();$("fileInput").click();}});
+  // output cards
+  document.querySelectorAll("#outCards .bigcard").forEach(function(card){
+    card.onclick=function(){
+      document.querySelectorAll("#outCards .bigcard").forEach(function(c){c.setAttribute("aria-pressed","false");});
+      card.setAttribute("aria-pressed","true");state.out=card.getAttribute("data-out");
+    };
+  });
+  $("applyBtn").onclick=function(){
+    if(!state.cues.length){setStatus(t("noCues"),true);return;}
+    var r=C.applyOutput(state.cues,state.out);
+    state.cues=r.cues;state.exportMode=r.exportMode;renderCues();saveHist("process:"+state.out);
+    var needEn=(state.out.indexOf("en")>=0)&&state.cues.some(function(c){return !c.text2||!c.text2.trim();});
+    $("applyHint").textContent=needEn?t("needEn"):"";
+    setStatus(t("applied"));
+  };
+  $("dlBtn").onclick=function(){
+    if(!state.cues.length){setStatus(t("noCues"),true);return;}
+    var ex=currentExport();
+    download(state.fileName+"_"+state.out+"."+ex.fmt,ex.content);setStatus(t("downloaded"));
+  };
+  $("copyBtn").onclick=function(){
+    if(!state.cues.length){setStatus(t("noCues"),true);return;}
+    navigator.clipboard.writeText(currentExport().content).then(function(){setStatus(t("copied"));});
+  };
+  $("checkBtn").onclick=function(){
+    if(!state.cues.length){setStatus(t("noCues"),true);return;}
+    var issues=C.check(state.cues),box=$("checkOut");box.innerHTML="";
+    if(!issues.length){box.innerHTML="<p><span class='badge ok'>✓</span> "+t("checkOk")+"</p>";return;}
+    var p=document.createElement("p");p.textContent=t("checkFound");box.appendChild(p);
+    var ul=document.createElement("ul");ul.className="warnlist";
+    issues.slice(0,60).forEach(function(is){
+      var li=document.createElement("li"),b=document.createElement("button");
+      b.textContent="#"+(is.i+1)+" "+t("iss_"+is.type)+(is.cps?" ("+is.cps+"/s)":"")+(is.len?" ("+is.len+")":"");
+      b.onclick=function(){var el=$("cue-"+is.i);if(el)el.scrollIntoView({behavior:document.body.classList.contains("rm")?"auto":"smooth",block:"center"});};
+      li.appendChild(b);ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  };
+  $("addCueBtn").onclick=function(){
+    var last=state.cues[state.cues.length-1];
+    var st=last?last.end+500:0;
+    state.cues.push({start:st,end:st+3000,text:"",text2:""});renderCues();
+  };
+  $("offsetBtn").onclick=function(){if(!state.cues.length)return setStatus(t("noCues"),true);
+    state.cues=C.offset(state.cues,+$("offsetMs").value||0);renderCues();saveHist("offset");setStatus(t("offsetDone"));};
+  $("speedBtn").onclick=function(){if(!state.cues.length)return setStatus(t("noCues"),true);
+    var f=+$("speedVal").value;if(!(f>0))return;
+    state.cues=C.scale(state.cues,f);renderCues();saveHist("speed");setStatus(t("speedDone"));};
+  $("sortBtn").onclick=function(){if(!state.cues.length)return setStatus(t("noCues"),true);
+    state.cues=C.fixOverlaps(state.cues);renderCues();setStatus(t("sortDone"));};
+  // video
+  $("videoPickBtn").onclick=function(){$("videoInput").click();};
+  $("videoInput").onchange=function(){
+    var f=this.files[0];if(!f)return;
+    var v=$("videoEl");v.src=URL.createObjectURL(f);v.classList.remove("hidden");
+    $("videoInfo").textContent=f.name;setStatus(t("videoLoaded"));
+  };
+  $("videoEl").addEventListener("timeupdate",function(){
+    var ms=this.currentTime*1000,cur=-1;
+    state.cues.forEach(function(c,i){if(ms>=c.start&&ms<c.end)cur=i;});
+    document.querySelectorAll(".cue").forEach(function(el,i){el.classList.toggle("active",i===cur);});
+    $("captionOverlay").textContent=cur>=0?[state.cues[cur].text,state.cues[cur].text2].filter(Boolean).join("\n"):"";
+  });
+  // dual
+  $("dualPickBtn").onclick=function(){$("dualInput").click();};
+  $("dualInput").onchange=function(){
+    var f=this.files[0];if(!f)return;
+    readFile(f,function(name,text){
+      var r=C.parse(name,text);
+      if(!r.cues.length){setStatus(t("parseFail"),true);return;}
+      state.cues=C.mergeBilingual(state.cues,r.cues,$("dualByTime").checked);
+      state.exportMode="bilingual";renderCues();saveHist("dual");setStatus(t("dualDone"));
+    });
+  };
+  // batch
+  $("batchPickBtn").onclick=function(){$("batchInput").click();};
+  $("batchInput").onchange=function(){
+    var files=Array.from(this.files),box=$("batchOut");box.innerHTML="";
+    var fmt=$("fmtSel").value,off=+$("offsetMs").value||0;
+    files.forEach(function(f){
+      readFile(f,function(name,text){
+        var r=C.parse(name,text);
+        var row=document.createElement("div");row.className="row";row.style.marginBottom="8px";
+        if(!r.cues.length){row.innerHTML="<span class='badge bad'>✗</span> "+name;box.appendChild(row);return;}
+        var processed=C.applyOutput(C.offset(r.cues,off),state.out);
+        var content=C.exportAs(processed.cues,fmt,processed.exportMode,$("styleSel").value);
+        row.innerHTML="<span>"+name+" · "+r.cues.length+" "+t("cuesUnit")+"</span>";
+        var b=document.createElement("button");b.className="btn secondary small";b.textContent=t("download");
+        b.onclick=function(){download(name.replace(/\.[^.]+$/,"")+"_"+state.out+"."+fmt,content);};
+        row.appendChild(b);box.appendChild(row);
+      });
+    });
+    setStatus(t("batchDone"));
+  };
+  // glossary
+  $("glossBox").value=localStorage.getItem("tsa-glossary")||"";
+  $("glossBtn").onclick=function(){
+    localStorage.setItem("tsa-glossary",$("glossBox").value);
+    state.cues=C.applyGlossary(state.cues,$("glossBox").value);renderCues();setStatus(t("glossDone"));
+  };
+  // ai
+  $("addKeyBtn").onclick=function(){
+    if(state.keys.length>=5)return;
+    state.keys.push({provider:"groq",key:"",base:PROVIDERS[2].base,model:PROVIDERS[2].model,remember:false});
+    persistKeys();renderKeys();
+  };
+  $("translateBtn").onclick=translateAll;
+  // privacy
+  $("clearBtn").onclick=function(){
+    Object.keys(localStorage).filter(function(k){return k.indexOf("tsa-")===0;}).forEach(function(k){localStorage.removeItem(k);});
+    sessionStorage.removeItem("tsa-keys-session");
+    state.cues=[];state.keys=[{provider:"ollama",key:"",base:PROVIDERS[0].base,model:PROVIDERS[0].model,remember:false}];
+    $("glossBox").value="";renderCues();renderKeys();renderHist();setStatus(t("cleared"));
+  };
+  applyLang();
+  setStatus(t("ready"));
+  if(new URLSearchParams(location.search).get("autotest")==="1"){
+    loadText("sample.srt",SAMPLE);
+    document.title="AUTOTEST:"+state.cues.length;
+  }
+}
+document.addEventListener("DOMContentLoaded",init);
+})();
+</script>
+</body>
+</html>
