@@ -83,6 +83,52 @@ iss = C.check([{start:0,end:3000,text:"",text2:""}]);
 ok("check empty", iss.some(i => i.type === "empty"));
 iss = C.check(cues); eq("check clean", iss.length, 0);
 
+// v1.1 speaker / transcription segments / summary
+eq("speaker bracket", C.extractSpeaker("[講者1] 你好").speaker, "講者1");
+eq("speaker bracket text", C.extractSpeaker("[講者1] 你好").text, "你好");
+eq("speaker prefix", C.extractSpeaker("講者A：早晨").speaker, "講者A");
+eq("speaker english", C.extractSpeaker("Speaker 2: Hello").speaker, "Speaker2");
+eq("speaker none", C.extractSpeaker("普通一句").speaker, "");
+r = C.parse("a.srt", "1\n00:00:01,000 --> 00:00:03,000\n[主持] 歡迎大家\n\n2\n00:00:03,500 --> 00:00:06,000\n講者2：多謝邀請\n");
+eq("srt speaker parse", r.cues[0].speaker, "主持");
+eq("srt speaker parse2", r.cues[1].speaker, "講者2");
+eq("srt speaker text clean", r.cues[1].text, "多謝邀請");
+const assSpk = "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:04.00,Default,嘉賓,0,0,0,,你好\n";
+eq("ass speaker name field", C.parse("a.ass", assSpk).cues[0].speaker, "嘉賓");
+const spkCues = [{start:0,end:3000,text:"你好",text2:"Hello",speaker:"主持"},{start:3500,end:6000,text:"早晨",text2:"Morning",speaker:"嘉賓"}];
+ok("export speaker srt", C.toSRT(spkCues,"single",{includeSpeaker:true}).includes("[主持] 你好"));
+ok("export no speaker default", !C.toSRT(spkCues,"single").includes("[主持]"));
+ok("export speaker ass name", C.toASS(spkCues,"single","youtube",{includeSpeaker:true}).includes("Default,主持,"));
+ok("export speaker txt", C.toTXT(spkCues,"bilingual",{includeSpeaker:true}).includes("[嘉賓] 早晨"));
+eq("rename speakers", C.renameSpeakers(spkCues,"主持=司儀\n嘉賓=講員")[1].speaker, "講員");
+eq("offset keeps speaker", C.offset(spkCues,500)[0].speaker, "主持");
+eq("scale keeps speaker", C.scale(spkCues,2)[1].speaker, "嘉賓");
+eq("split keeps speaker", C.splitCue(spkCues,0)[1].speaker, "主持");
+eq("merge keeps speaker", C.mergeNext(spkCues,0)[0].speaker, "主持");
+eq("fixOverlaps keeps speaker", C.fixOverlaps(spkCues)[0].speaker, "主持");
+eq("glossary keeps speaker", C.applyGlossary(spkCues,"Hello=你好呀")[0].speaker, "主持");
+eq("applyOutput keeps speaker", C.applyOutput(spkCues,"hans").cues[1].speaker, "嘉賓");
+eq("mergeBilingual keeps speaker", C.mergeBilingual(spkCues,[{start:0,end:1,text:"Hi",text2:""}],false)[0].speaker, "主持");
+let seg = C.segmentsToCues([{start:0.5,end:2.25,text:" 你好世界 "},{start:3,end:3,text:"第二句"},{start:5,end:7,text:"  "}]);
+eq("segments count filters empty", seg.length, 2);
+eq("segments ms", seg[0].start, 500); eq("segments end ms", seg[0].end, 2250);
+ok("segments end>start fixed", seg[1].end > seg[1].start);
+eq("segments bad input", C.segmentsToCues(null).length, 0);
+eq("segments speaker", C.segmentsToCues([{start:0,end:1,text:"[講者1] 喂"}])[0].speaker, "講者1");
+const sumCues = [];
+for (let i=0;i<16;i++) sumCues.push({start:i*4000,end:i*4000+3000,text:(i%2?"字幕翻譯好重要，字幕要校對":"歡迎收睇字幕教學，翻譯練習"),text2:"",speaker:i%2?"嘉賓":"主持"});
+let sum = C.summarizeLocal(sumCues);
+eq("summary cueCount", sum.cueCount, 16);
+ok("summary keywords has 字幕", sum.keywords.some(k=>k.word==="字幕"));
+ok("summary points 1..5", sum.points.length>=1 && sum.points.length<=5);
+ok("summary chapters", sum.chapters.length>=1 && sum.chapters[0].start===0);
+eq("summary speakers", sum.speakers["主持"], 8);
+ok("formatSummary md", C.formatSummary(sum).includes("## 關鍵詞") && C.formatSummary(sum).includes("[00:00:00]"));
+eq("summary empty safe", C.summarizeLocal([]).cueCount, 0);
+ok("transcription endpoint in code", html.includes("/audio/transcriptions") && html.includes("whisper-large-v3-turbo"));
+ok("dual column in code", html.includes("dualcol"));
+ok("resolve offset in code", html.includes("3600000"));
+
 // i18n parity: extract keys per language block
 function langKeys(lang) {
   const start = html.indexOf('"' + lang + '":{');
