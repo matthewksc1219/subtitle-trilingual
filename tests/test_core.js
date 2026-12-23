@@ -129,6 +129,27 @@ ok("transcription endpoint in code", html.includes("/audio/transcriptions") && h
 ok("dual column in code", html.includes("dualcol"));
 ok("resolve offset in code", html.includes("3600000"));
 
+// v1.2 check profiles + safe extend
+ok("profiles exist", !!C.PROFILES.easy && C.PROFILES.easy.maxCps===12 && C.PROFILES.shorts.maxChars===24);
+iss=C.check([{start:0,end:9000,text:"你好",text2:""}],{profile:"general"});
+ok("check longdur", iss.some(i=>i.type==="longdur"));
+iss=C.check([{start:0,end:2000,text:"你好",text2:""},{start:2050,end:4000,text:"世界",text2:""}]);
+ok("check smallgap", iss.some(i=>i.type==="smallgap"&&i.gap===50));
+iss=C.check([{start:0,end:3000,text:"一\n二\n三",text2:""}]);
+ok("check manylines", iss.some(i=>i.type==="manylines"));
+iss=C.check([{start:0,end:2000,text:"呢句字幕有好多好多字要慢慢睇先睇得晒呀真係要慢慢睇",text2:""}],{profile:"easy"});
+ok("easy profile stricter cps", iss.some(i=>i.type==="fast"));
+let ext=C.extendShort([{start:0,end:500,text:"你好世界歡迎收睇",text2:"",speaker:"主持"},{start:5000,end:8000,text:"下一句",text2:""}],{profile:"easy"});
+eq("extend changed",ext.changed,1); ok("extend reaches easy min",ext.cues[0].end>=1800);
+ok("extend keeps speaker",ext.cues[0].speaker==="主持");
+ext=C.extendShort([{start:0,end:500,text:"好長好長好長好長好長好長好長好長",text2:""},{start:1000,end:4000,text:"下一句",text2:""}],{profile:"easy"});
+ok("extend never overlaps",ext.cues[0].end<=1000-120);
+ext=C.extendShort([{start:0,end:500,text:"短",text2:""}],{profile:"general"});
+ok("extend last cue",ext.cues[0].end>=1000&&ext.changed===1);
+ext=C.extendShort([{start:0,end:3000,text:"你好",text2:""}],{profile:"general"});
+eq("extend none when fine",ext.changed,0);
+ok("profile UI in code", html.includes("profileSel")&&html.includes("extendBtn"));
+
 // i18n parity: extract keys per language block
 function langKeys(lang) {
   const start = html.indexOf('"' + lang + '":{');

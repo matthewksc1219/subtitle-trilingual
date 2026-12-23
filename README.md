@@ -1,4 +1,4 @@
-# 字幕三語通 Trilingual Subtitle Assistant v1.1.1
+# 字幕三語通 Trilingual Subtitle Assistant v1.2.0
 
 > 名稱候選：**字幕三語通（推薦）**／字幕翻譯坊／三語字幕台 SubTri。現用工作名「字幕三語通」，採用前查商標／域名／社交帳號。圖示：三行字幕＋地球點，深灰藍影院感（`icon.svg`、`icons/`）。
 
@@ -13,7 +13,7 @@
 - 時間軸修正：整體偏移（毫秒）、倍速、排序＋修重疊、逐句改時間
 - 繁簡轉換常用表＋香港用字詞彙（軟件／網絡／私隱等），本機即時，唔使網絡
 - 雙語字幕合併：匯入第二份字幕按句序或最近時間對齊，上下雙行匯出
-- 檢查：重疊、一行太長、閱讀太快（每秒字數）、顯示太短、空句，撳警告跳去嗰句
+- 檢查：重疊、一行太長、閱讀太快（每秒字數）、顯示太短／太長、同下一句太貼、行數太多、空句，撳警告跳去嗰句；檢查設定檔（一般／長者・SEN・小朋友慢讀／廣播課程／直式短片）按觀眾調行長、閱讀速度、顯示時間同最小間距，記住選擇；「安全延長太短字幕」只用下一句前空位、唔造成重疊，先入歷史快照可還原
 - 影片預覽同步：揀本機影片（唔上傳），播放高亮當前句，撳句跳播，字幕覆蓋預覽
 - 樣式範本：YouTube／教會大字／電影／SEN 低刺激／兒童大字（ASS 匯出＋預覽字體）
 - 影音轉字幕：影片／音檔用自帶免費 Key（Groq 優先，OpenAI 相容轉寫）生成字幕句，送出前確認上傳同額度；無 Key 引導申請免費 Key 或本地 Whisper 轉 SRT 再匯入，唔扮本機轉寫
@@ -31,7 +31,7 @@
 
 **限制**：繁簡表係常用字詞表，唔及 OpenCC 全詞庫，專有名詞請用詞彙表＋人工校對；ASS 複雜特效只保留基本樣式；影音轉寫要自帶 Key 上傳供應商（非本機），或本地工具轉 SRT 匯入；講者係手動整理唔係聲紋辨識；翻譯質素靠所選模型，重要內容請校對。
 
-**測試**：`node tests/test_core.js`（106 項）、`python3 tests/browser_test.py`（三尺寸截圖＋流程）。
+**測試**：`node tests/test_core.js`（119 項）、`python3 tests/browser_test.py`（三尺寸截圖＋流程）。
 
 ## 简体中文
 
@@ -43,7 +43,7 @@
 
 Local-first Traditional / Simplified / English subtitle tool. Single-file `index.html`, works offline, no install, no uploads.
 
-Three steps: ① import SRT/VTT/ASS/TXT, or transcribe video/audio with your own free key → ② choose output (Traditional / Simplified / English / bilingual) → ③ preview, fix, download. Includes speaker-label tidying (manual/semi-automatic, not voice diarisation), local extractive summary (keywords/key lines/chapters), two-column bilingual editing, batch download-all, and editing-software export guidance (Final Cut Pro / Premiere / DaVinci Resolve). Traditional↔Simplified conversion runs locally; English is manual or via your own AI key (max 5, device-only, free first: local Ollama/LM Studio → Groq/OpenRouter free tiers → paid optional, clearly labelled). No key = no fake machine translation. Includes timeline offset/speed, merge/split, bilingual merge, overlap/line-length/reading-speed checks, local video preview with synced highlighting, style templates, batch, glossary, history, trilingual UI, elder/SEN/child modes, one-click local data wipe. Ad-free and free for everyone: no ads, no ad slots, no paywall.
+Three steps: ① import SRT/VTT/ASS/TXT, or transcribe video/audio with your own free key → ② choose output (Traditional / Simplified / English / bilingual) → ③ preview, fix, download. Includes speaker-label tidying (manual/semi-automatic, not voice diarisation), local extractive summary (keywords/key lines/chapters), two-column bilingual editing, batch download-all, and editing-software export guidance (Final Cut Pro / Premiere / DaVinci Resolve). Traditional↔Simplified conversion runs locally; English is manual or via your own AI key (max 5, device-only, free first: local Ollama/LM Studio → Groq/OpenRouter free tiers → paid optional, clearly labelled). No key = no fake machine translation. Includes timeline offset/speed, merge/split, bilingual merge, audience check profiles (general / elder-SEN-child slow read / broadcast-course / vertical shorts: line length, reading speed, duration, minimum gap) with safe extend-short-cues (uses only the gap before the next cue, never overlaps, restorable), local video preview with synced highlighting, style templates, batch, glossary, history, trilingual UI, elder/SEN/child modes, one-click local data wipe. Ad-free and free for everyone: no ads, no ad slots, no paywall.
 
 ## License
 
